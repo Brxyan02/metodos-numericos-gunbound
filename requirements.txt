@@ -1,0 +1,3 @@
+pygame>=2.5      # GUI / visualización del juego
+matplotlib>=3.7  # gráficas de error y convergencia
+pytest>=7.0      # pruebas unitarias
