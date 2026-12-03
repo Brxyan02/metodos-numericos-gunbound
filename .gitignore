@@ -1,0 +1,33 @@
+# Python bytecode and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local virtual environments
+.venv/
+venv/
+env/
+
+# Runtime exports; keep the directory placeholder
+exports/*
+!exports/.gitkeep
+
+# LaTeX build intermediates (PDF deliverables remain versionable)
+*.aux
+*.fls
+*.fdb_latexmk
+*.log
+*.out
+*.synctex.gz
+*.toc
+*.xdv
+
+# Provided lab-guide source files are reference material, not project outputs
+BRAYAN CARLOS AUCCACUSI CONDE - MN GUÍA DE LABORATORIO Trabajo Final (1).docx
+BRAYAN CARLOS AUCCACUSI CONDE - MN GUÍA DE LABORATORIO Trabajo Final (1).epub
+
+# Presentation script is not part of the submitted project
+/docs/guion_presentacion.md
+
+# OS metadata
+.DS_Store
