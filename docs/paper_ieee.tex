@@ -55,11 +55,11 @@
 
 Los simuladores físicos bidimensionales constituyen la base de numerosas aplicaciones de ingeniería y entretenimiento digital, particularmente en videojuegos de artillería balística por turnos como \textit{Gunbound} o \textit{Scorched Earth}. En estos entornos, un proyectil es lanzado desde una plataforma sobre un terreno irregular que sufre deformaciones (cráteres) tras cada explosión, mientras fuerzas externas como el viento y la resistencia del aire alteran su trayectoria.
 
-Desde la perspectiva de los Métodos Numéricos, una implementación ingenua basada en poligonales lineales por tramos, integración de Euler de primer orden y verificación discreta de colisiones introduce errores severos: pendientes discontinuas que generan rebotes erráticos, deriva energética y desviación balística apreciable para pasos temporales interactivos, así como el fenómeno de \textit{tunneling} cuando el proyectil atraviesa una cresta delgada entre dos instantes discretos $t_k$ y $t_{k+1}$ \cite{chapra2015, burden2016}.
+Desde la perspectiva de los Métodos Numéricos, una implementación ingenua basada en poligonales lineales por tramos, integración de Euler de primer orden y verificación discreta de colisiones introduce errores severos: cambios angulosos en la superficie, deriva energética y desviación balística apreciable para pasos temporales interactivos, así como el fenómeno de \textit{tunneling} cuando el proyectil atraviesa una cresta delgada entre dos instantes discretos $t_k$ y $t_{k+1}$ \cite{chapra2015, burden2016}.
 
 Para superar estas limitaciones, se propone una arquitectura modular en Python puro donde todos los algoritmos numéricos se programan desde cero sin recurrir a librerías de caja negra como \texttt{scipy}. Las contribuciones principales de este trabajo son:
 \begin{enumerate}
-    \item Un pipeline numérico acoplado \textit{Spline Cúbico $\rightarrow$ RK4 $\rightarrow$ Raíz $\rightarrow$ Rebote} con complejidad lineal $O(n)$ en la reconstrucción del terreno destruible.
+    \item Un pipeline numérico acoplado \textit{Spline Cúbico $\rightarrow$ RK4 $\rightarrow$ Raíz $\rightarrow$ Colisión} con complejidad lineal $O(n)$ en la reconstrucción del terreno destruible.
     \item Un análisis comparativo cuantitativo de convergencia entre Euler, Velocity-Verlet y RK4 frente a una solución analítica de referencia con arrastre lineal, así como entre Bisección, Newton seguro y Secante para la detección continua de impactos.
     \item Una aplicación interactiva dual en Pygame (modo juego competitivo contra CPU calibrada por bisección y modo laboratorio con deslizadores en tiempo real) respaldada por 25 pruebas unitarias automatizadas.
 \end{enumerate}
@@ -85,7 +85,7 @@ x(t) &= x_0 + w_x t + \frac{v_{x0} - w_x}{c}\left(1 - e^{-ct}\right) \\
 y(t) &= y_0 - \frac{g}{c}t + \frac{v_{y0} + g/c}{c}\left(1 - e^{-ct}\right)
 \end{align}
 
-\subsection{Condición de Impacto y Rebote Elástico}
+\subsection{Condición de Impacto y Colisión}
 Sea $S(x)$ la función continua de altura del terreno. Un impacto ocurre en el instante $\tau^* \in [0, h]$ dentro de un paso de integración $[t_k, t_k + h]$ donde se produce un cambio de signo en la función de altura relativa:
 \begin{equation}
 g(\tau) = y(\tau) - S(x(\tau)) = 0, \qquad g(0) > 0 \;\land\; g(h) \le 0.
@@ -94,14 +94,7 @@ La derivada temporal exacta de $g(\tau)$ respecto a $\tau$ se obtiene por regla 
 \begin{equation}
 g'(\tau) = \frac{dy}{d\tau} - S'(x(\tau))\frac{dx}{d\tau} = v_y(\tau) - S'(x(\tau))\,v_x(\tau).
 \end{equation}
-En el punto de contacto $(x^*, y^*)$, la normal unitaria saliente del terreno depende únicamente de la pendiente $S'(x^*)$:
-\begin{equation}
-\mathbf{n} = \frac{(-S'(x^*),\; 1)}{\sqrt{1 + [S'(x^*)]^2}}.
-\end{equation}
-Si el proyectil posee coeficiente de restitución $e \in [0, 1]$, la velocidad reflejada tras el rebote viene dada por la ley de impulso rígido:
-\begin{equation}
-\mathbf{v}' = \mathbf{v} - (1 + e)(\mathbf{v} \cdot \mathbf{n})\mathbf{n}.
-\end{equation}
+Al localizar $\tau^*$, el motor ajusta la posición vertical al perfil $S(x^*)$ y registra el punto de contacto para detener la trayectoria y procesar el impacto. En el modo de batalla, la restitución se fija en cero y el disparo termina tras la primera colisión con el terreno. El modo Laboratorio permite variar la restitución en el simulador genérico.
 
 \section{Metodología Numérica e Implementación}
 
@@ -258,7 +251,7 @@ La suite automatizada \texttt{pytest} ejecuta 25 pruebas unitarias y de integrac
 \begin{itemize}
     \item \textbf{Continuidad $C^2$ y condiciones naturales:} En los nodos interiores del spline se verifica $|S(x_i^-)-S(x_i^+)| < 10^{-12}$, igualdad de derivadas primera y segunda, y $S''(x_0)=S''(x_{n-1})=0$.
     \item \textbf{Conservación de energía mecánica:} En ausencia de arrastre ($k=0$) y viento, la energía $E = \frac{1}{2}m(v_x^2 + v_y^2) + mgy$ se conserva a lo largo del vuelo bajo RK4 con deriva despreciable frente a Euler explícito, el cual inyecta energía artificial en cada paso.
-    \item \textbf{Cero \textit{tunneling} y rebotes físicos:} Todos los puntos previos al impacto cumplen $y_i \ge S(x_i) - 10^{-9}$, mientras que el punto de colisión satisface $|y^* - S(x^*)| < 10^{-9}$. Tras el rebote, la componente normal de la velocidad se invierte proporcionalmente a la restitución $e$.
+    \item \textbf{Detección continua sin \textit{tunneling}:} Todos los puntos previos al impacto cumplen $y_i \ge S(x_i) - 10^{-9}$, mientras que el punto de colisión satisface $|y^* - S(x^*)| < 10^{-9}$. En el modo de batalla la trayectoria se corta en ese contacto y se procesa el impacto.
     \item \textbf{Dinámica de batalla e IA:} Se comprueba la reducción local de cota tras un cráter manteniendo el spline $C^2$, el desplazamiento horizontal inducido por el viento, la atenuación radial del daño por explosión y la puntería de la CPU mediante bisección sin ruido.
     \item \textbf{Robustez ante entradas inválidas:} El motor valida los parámetros físicos ($m > 0$, $g > 0$, $k \ge 0$, $e \in [0, 1]$, $h > 0$), exige al menos 3 nodos estrictamente crecientes en el spline, y maneja derivadas nulas o intervalos sin cambio de signo lanzando excepciones controladas (\texttt{ValueError} y \texttt{ZeroDivisionError}).
 \end{itemize}

@@ -126,11 +126,10 @@ motores físicos externos) en el núcleo matemático. El sistema integra un
   aerodinámico cuadrático.
 \item
   \textbf{Búsqueda de Raíces (Bisección, Newton-Raphson seguro y
-  Secante)} para determinar el instante exacto de impacto
+  Secante)} para determinar el instante exacto de colisión
   \(\tau \in [0, h]\) donde \(g(\tau) = y(\tau) - S(x(\tau)) = 0\),
-  permitiendo calcular rebotes elásticos con la normal exacta de la
-  superficie y dotar a la CPU rival de puntería automática mediante
-  bisección.
+  detener el proyectil en el contacto y dotar a la CPU rival de puntería
+  automática mediante bisección.
 \end{enumerate}
 
 El resultado es un software interactivo en Python/Pygame con dos modos
@@ -155,10 +154,9 @@ destruibles surgen tres desafíos numéricos fundamentales:
 \item
   \textbf{Representación discreta del terreno:} Un terreno definido
   únicamente por segmentos rectos presenta discontinuidades en la
-  derivada \(S'(x)\), produciendo rebotes erráticos en los vértices. Se
-  requiere una interpolación suave de clase \(C^2\) que además pueda
-  recalcularse eficientemente cada vez que una explosión genera un
-  cráter.
+  derivada \(S'(x)\) y cambios angulosos en la superficie. Se requiere
+  una interpolación suave de clase \(C^2\) que además pueda recalcularse
+  eficientemente cada vez que una explosión genera un cráter.
 \item
   \textbf{Ausencia de solución analítica cerrada:} Al incorporar
   arrastre aerodinámico cuadrático proporcional a
@@ -311,7 +309,7 @@ Supongamos 4 nodos de control del terreno espaciados cada
     Altura del terreno:
     \(S(6) = (3.5 + 0.5)(2) + (3.0 - 0.5)(2) = \mathbf{13.0\text{ m}}\).
   \item
-    Pendiente para la normal del rebote:
+    Pendiente local del terreno:
     \(S'(6) = 0.375 + 0.375 - 4.0 + 2.5 = \mathbf{-0.75}\).
   \end{itemize}
 \end{enumerate}
@@ -326,8 +324,8 @@ orden evalúa cuatro pendientes: \[
 \mathbf{u}_{n+1} = \mathbf{u}_n + \frac{h}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)
 \] con error de truncamiento local \(O(h^5)\) y error global \(O(h^4)\).
 
-\subsubsection{4.4 Módulo 3 --- Búsqueda de Raíces y Rebote
-Elástico}\label{44-muxf3dulo-3--buxfasqueda-de-rauxedces-y-rebote-eluxe1stico}
+\subsubsection{4.4 Módulo 3 --- Búsqueda de Raíces y Colisión
+Exacta}\label{44-muxf3dulo-3--buxfasqueda-de-rauxedces-y-colisiuxf3n-exacta}
 
 Cuando en un paso \([t_k, t_k + h]\) ocurre \(g(0) > 0\) y
 \(g(h) \le 0\) para \(g(\tau) = y(\tau) - S(x(\tau))\), se busca la raíz
@@ -346,11 +344,12 @@ Cuando en un paso \([t_k, t_k + h]\) ocurre \(g(0) > 0\) y
   sin requerir derivada.
 \end{itemize}
 
-En el impacto, la normal unitaria del terreno es
-\(\mathbf{n} = \frac{(-S'(x^*), 1)}{\sqrt{1 + S'(x^*)^2}}\) y la
-velocidad reflejada con restitución \(e \in [0, 1]\) es: \[
-\mathbf{v}' = \mathbf{v} - (1 + e)(\mathbf{v} \cdot \mathbf{n})\mathbf{n}
-\]
+Al encontrar \(\tau^*\), el motor fija la altura del proyectil en
+\(S(x^*)\) y registra el punto de contacto para cortar la trayectoria y
+procesar el impacto. En el modo de batalla, la restitución se configura
+en cero y el disparo termina en la primera colisión con el terreno. El
+modo Laboratorio conserva un control de restitución para experimentar
+con el simulador genérico.
 
 \begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
 
@@ -369,9 +368,9 @@ Simplificado)}\label{5-especificaciuxf3n-de-requerimientos-srs-simplificado}
   \textbf{RF2:} Simulación balística seleccionando integrador
   (\texttt{rk4}, \texttt{euler}, \texttt{verlet}) y paso \(h\).
 \item
-  \textbf{RF3:} Detección exacta del impacto mediante
-  \texttt{bisection}, \texttt{newton} o \texttt{secant} y cálculo de
-  rebotes.
+  \textbf{RF3:} Detección exacta de la colisión mediante
+  \texttt{bisection}, \texttt{newton} o \texttt{secant}; el modo de
+  batalla corta la trayectoria en el contacto.
 \item
   \textbf{RF4:} Dos interfaces interactivas en Pygame: Modo Juego
   (\texttt{main.py}, 1P vs CPU y 2P local) y Modo Laboratorio
@@ -415,8 +414,9 @@ Trabajo}\label{6-arquitectura-del-sistema-y-plan-de-trabajo}
   \texttt{roots.py} (algoritmos puros).
 \item
   \texttt{src/models/}: \texttt{model.py} (EDO), \texttt{terrain.py}
-  (generación de terreno), \texttt{engine.py} (simulación y rebote),
-  \texttt{battle.py} (reglas de juego, cráteres, daño e IA).
+  (generación de terreno), \texttt{engine.py} (simulación y detección de
+  colisiones), \texttt{battle.py} (reglas de juego, cráteres, daño e
+  IA).
 \item
   \texttt{src/ui/}: \texttt{gunbound.py} (juego completo) y
   \texttt{game.py} (laboratorio interactivo).

@@ -14,7 +14,7 @@
 El presente proyecto implementa desde cero un motor físico bidimensional aplicado a un videojuego de artillería por turnos (*Gunbound Numérico*), evitando el uso de librerías de caja negra (`scipy` o motores físicos externos) en el núcleo matemático. El sistema integra un **pipeline numérico de tres etapas secuenciales**:
 1. **Interpolación mediante Splines Cúbicos Naturales** (resueltos con el algoritmo de Thomas en $O(n)$) para modelar un terreno continuo $S(x)$ de clase $C^2$, su pendiente $S'(x)$ y su deformación dinámica ante cráteres.
 2. **Integración Numérica de EDO mediante Runge-Kutta de 4to Orden (RK4)** (comparado frente a Euler y Velocity-Verlet) para simular la trayectoria balística bajo gravedad, viento horizontal y arrastre aerodinámico cuadrático.
-3. **Búsqueda de Raíces (Bisección, Newton-Raphson seguro y Secante)** para determinar el instante exacto de impacto $\tau \in [0, h]$ donde $g(\tau) = y(\tau) - S(x(\tau)) = 0$, permitiendo calcular rebotes elásticos con la normal exacta de la superficie y dotar a la CPU rival de puntería automática mediante bisección.
+3. **Búsqueda de Raíces (Bisección, Newton-Raphson seguro y Secante)** para determinar el instante exacto de colisión $\tau \in [0, h]$ donde $g(\tau) = y(\tau) - S(x(\tau)) = 0$, detener el proyectil en el contacto y dotar a la CPU rival de puntería automática mediante bisección.
 
 El resultado es un software interactivo en Python/Pygame con dos modos de ejecución (modo juego y modo laboratorio con sliders en tiempo real), 25 pruebas unitarias automatizadas y exportación directa de resultados en CSV y PNG.
 
@@ -24,7 +24,7 @@ El resultado es un software interactivo en Python/Pygame con dos modos de ejecuc
 
 ### 2.1 Contexto del Problema
 En la simulación física de videojuegos 2D sobre terrenos irregulares y destruibles surgen tres desafíos numéricos fundamentales:
-1. **Representación discreta del terreno:** Un terreno definido únicamente por segmentos rectos presenta discontinuidades en la derivada $S'(x)$, produciendo rebotes erráticos en los vértices. Se requiere una interpolación suave de clase $C^2$ que además pueda recalcularse eficientemente cada vez que una explosión genera un cráter.
+1. **Representación discreta del terreno:** Un terreno definido únicamente por segmentos rectos presenta discontinuidades en la derivada $S'(x)$ y cambios angulosos en la superficie. Se requiere una interpolación suave de clase $C^2$ que además pueda recalcularse eficientemente cada vez que una explosión genera un cráter.
 2. **Ausencia de solución analítica cerrada:** Al incorporar arrastre aerodinámico cuadrático proporcional a $|\mathbf{v}_{\text{rel}}|\mathbf{v}_{\text{rel}}$ y viento $\mathbf{w}$, el sistema de ecuaciones diferenciales ordinarias (EDO) acopladas deja de tener solución cerrada, exigiendo un integrador de alto orden estable y preciso.
 3. **Detección continua de colisiones (*tunneling*):** Verificar la colisión solo en pasos discretos $t_k = k h$ provoca que proyectiles rápidos atraviesen el terreno o impacten por debajo de la superficie, introduciendo errores visuales y físicos.
 
@@ -79,7 +79,7 @@ $$(x_0, y_0) = (0, 10), \quad (x_1, y_1) = (4, 14), \quad (x_2, y_2) = (8, 12), 
    - Sustitución hacia atrás: $M_2 = 0.75$, $M_1 = -0.5625 - 0.25(0.75) = -0.75$.
 4. **Evaluación en un punto intermedio ($x = 6\text{ m} \in [4, 8]$):**
    - Altura del terreno: $S(6) = (3.5 + 0.5)(2) + (3.0 - 0.5)(2) = \mathbf{13.0\text{ m}}$.
-   - Pendiente para la normal del rebote: $S'(6) = 0.375 + 0.375 - 4.0 + 2.5 = \mathbf{-0.75}$.
+   - Pendiente local del terreno: $S'(6) = 0.375 + 0.375 - 4.0 + 2.5 = \mathbf{-0.75}$.
 
 ### 4.3 Módulo 2 — Integración Numérica (RK4)
 En cada paso $t \to t + h$, el método clásico de Runge-Kutta de cuarto orden evalúa cuatro pendientes:
@@ -91,16 +91,13 @@ $$
 $$
 con error de truncamiento local $O(h^5)$ y error global $O(h^4)$.
 
-### 4.4 Módulo 3 — Búsqueda de Raíces y Rebote Elástico
+### 4.4 Módulo 3 — Búsqueda de Raíces y Colisión Exacta
 Cuando en un paso $[t_k, t_k + h]$ ocurre $g(0) > 0$ y $g(h) \le 0$ para $g(\tau) = y(\tau) - S(x(\tau))$, se busca la raíz $\tau^* \in [0, h]$ mediante:
 - **Bisección:** Convergencia lineal garantizada.
 - **Newton seguro:** Usa la derivada exacta $g'(\tau) = v_y(\tau) - S'(x(\tau))v_x(\tau)$ y recurre a bisección si $|g'(\tau)| < 10^{-14}$ o el paso sale del intervalo.
 - **Secante:** Convergencia superlineal ($\varphi \approx 1.618$) sin requerir derivada.
 
-En el impacto, la normal unitaria del terreno es $\mathbf{n} = \frac{(-S'(x^*), 1)}{\sqrt{1 + S'(x^*)^2}}$ y la velocidad reflejada con restitución $e \in [0, 1]$ es:
-$$
-\mathbf{v}' = \mathbf{v} - (1 + e)(\mathbf{v} \cdot \mathbf{n})\mathbf{n}
-$$
+Al encontrar $\tau^*$, el motor fija la altura del proyectil en $S(x^*)$ y registra el punto de contacto para cortar la trayectoria y procesar el impacto. En el modo de batalla, la restitución se configura en cero y el disparo termina en la primera colisión con el terreno. El modo Laboratorio conserva un control de restitución para experimentar con el simulador genérico.
 
 ---
 
@@ -109,7 +106,7 @@ $$
 ### 5.1 Requerimientos Funcionales (RF)
 - **RF1:** Generación procedural de terrenos suaves y deformación en tiempo real mediante cráteres.
 - **RF2:** Simulación balística seleccionando integrador (`rk4`, `euler`, `verlet`) y paso $h$.
-- **RF3:** Detección exacta del impacto mediante `bisection`, `newton` o `secant` y cálculo de rebotes.
+- **RF3:** Detección exacta de la colisión mediante `bisection`, `newton` o `secant`; el modo de batalla corta la trayectoria en el contacto.
 - **RF4:** Dos interfaces interactivas en Pygame: Modo Juego (`main.py`, 1P vs CPU y 2P local) y Modo Laboratorio (`main.py --lab`, con sliders de parámetros físicos).
 - **RF5:** Exportación de trayectorias en CSV (`t, x, y, vx, vy`) y capturas de pantalla en PNG en la carpeta `exports/`.
 
@@ -125,7 +122,7 @@ $$
 
 ### 6.1 Arquitectura Modular
 - `src/numerics/`: `splines.py`, `integrators.py`, `roots.py` (algoritmos puros).
-- `src/models/`: `model.py` (EDO), `terrain.py` (generación de terreno), `engine.py` (simulación y rebote), `battle.py` (reglas de juego, cráteres, daño e IA).
+- `src/models/`: `model.py` (EDO), `terrain.py` (generación de terreno), `engine.py` (simulación y detección de colisiones), `battle.py` (reglas de juego, cráteres, daño e IA).
 - `src/ui/`: `gunbound.py` (juego completo) y `game.py` (laboratorio interactivo).
 - `tests/` y `experiments/`: verificación matemática y análisis de convergencia.
 

@@ -14,7 +14,7 @@ Buenos días. Somos Brayan Auccacusi y Rodrigo Layme, y presentamos **Gunbound N
 
 ### Diapositiva 2: El problema | 0:25–1:10
 
-Un juego de artillería parece sencillo, pero aparecen tres problemas numéricos. Primero, un terreno formado por segmentos tiene cambios bruscos de pendiente y produce rebotes poco realistas. Segundo, al incorporar viento y arrastre cuadrático, la trayectoria ya no tiene una solución analítica sencilla. Tercero, revisar colisiones solo en instantes discretos puede hacer que el proyectil atraviese el terreno; esto se conoce como *tunneling*. Nuestro reto fue resolver estos problemas sin depender de un motor físico externo ni de una caja negra numérica.
+Un juego de artillería parece sencillo, pero aparecen tres problemas numéricos. Primero, un terreno formado por segmentos tiene cambios bruscos de pendiente y una geometría angulosa. Segundo, al incorporar viento y arrastre cuadrático, la trayectoria ya no tiene una solución analítica sencilla. Tercero, revisar colisiones solo en instantes discretos puede hacer que el proyectil atraviese el terreno; esto se conoce como *tunneling*. Nuestro reto fue resolver estos problemas sin depender de un motor físico externo ni de una caja negra numérica.
 
 ### Diapositiva 3: Arquitectura y pipeline | 1:10–1:55
 
@@ -22,11 +22,11 @@ La solución conecta tres etapas. A partir de puntos de control construimos el t
 
 ### Diapositiva 4: Terreno continuo | 1:55–2:30
 
-Aquí comparamos el terreno fragmentado con el terreno interpolado. El spline cúbico natural hace que la altura, la pendiente y la curvatura se conecten suavemente; decimos que la superficie es de clase $C^2$. Esta continuidad importa físicamente: la pendiente determina la normal de la superficie y, por tanto, la dirección del rebote. Además, localizar el intervalo para evaluar el spline se hace mediante búsqueda binaria.
+Aquí comparamos el terreno fragmentado con el terreno interpolado. El spline cúbico natural hace que la altura, la pendiente y la curvatura se conecten suavemente; decimos que la superficie es de clase $C^2$. Esto evita cambios angulosos artificiales y permite representar con continuidad el terreno donde se detecta el contacto. Además, localizar el intervalo para evaluar el spline se hace mediante búsqueda binaria.
 
 ### Diapositiva 5: Cráteres dinámicos | 2:30–3:05
 
-El terreno también puede deformarse después de una explosión. Modificamos los nodos cercanos al impacto para formar un cráter y reconstruimos el spline. El cálculo es lineal en el número de nodos, por lo que la actualización resulta adecuada para el juego. La superficie mantiene continuidad y la normal se vuelve a calcular con su nueva pendiente, de modo que un proyectil posterior rebota sobre el terreno deformado.
+El terreno también puede deformarse después de una explosión. Modificamos los nodos cercanos al impacto para formar un cráter y reconstruimos el spline. El cálculo es lineal en el número de nodos, por lo que la actualización resulta adecuada para el juego. La superficie mantiene continuidad y la siguiente trayectoria colisiona con el perfil actualizado.
 
 ### Diapositiva 6: Modelo físico | 3:05–3:50
 
@@ -42,7 +42,7 @@ Comparamos Euler, Velocity-Verlet y Runge-Kutta de cuarto orden frente a una sol
 
 ### Diapositiva 8: Detección exacta de colisiones | 4:35–5:15
 
-Para detectar el contacto definimos la distancia vertical entre el proyectil y el terreno como $g(\tau)=y(\tau)-S(x(\tau))$. Si esa función pasa de positiva a negativa dentro de un paso, sabemos que hubo impacto, pero no basta con quedarse con el extremo del paso. El motor localiza la raíz dentro del intervalo, detiene el proyectil en el punto de contacto y usa la pendiente local para calcular la normal y el rebote.
+Para detectar el contacto definimos la distancia vertical entre el proyectil y el terreno como $g(\tau)=y(\tau)-S(x(\tau))$. Si esa función pasa de positiva a negativa dentro de un paso, sabemos que hubo impacto, pero no basta con quedarse con el extremo del paso. El motor localiza la raíz dentro del intervalo y corta la trayectoria exactamente en el punto de contacto. En el modo de batalla, la restitución es cero y el disparo termina al colisionar con el terreno.
 
 ### Diapositiva 9: Métodos de raíces | 5:15–5:55
 
@@ -62,7 +62,7 @@ La aplicación tiene dos modos. El modo Juego permite enfrentarse a la CPU o jug
 
 ### Diapositiva 13: Integración del motor | 8:00–8:50
 
-Esta diapositiva reúne el resultado central: no son tres métodos aislados, sino un motor integrado. RK4 calcula la dinámica, el spline representa el terreno y la detección continua localiza el impacto; después, la deformación actualiza la superficie para el siguiente turno. Esa interacción permite disparar sobre un terreno cambiante y obtener colisiones y rebotes consistentes durante la simulación.
+Esta diapositiva reúne el resultado central: no son tres métodos aislados, sino un motor integrado. RK4 calcula la dinámica, el spline representa el terreno y la detección continua localiza la colisión; después, la explosión deforma la superficie para el siguiente turno. Esa interacción permite disparar sobre un terreno cambiante y registrar impactos de manera consistente.
 
 ### Diapositiva 14: Conclusiones y trabajo futuro | 8:50–9:35
 
@@ -77,7 +77,7 @@ En las pruebas comparativas RK4 alcanza el orden cuatro y presenta mucho menos e
 Bisección converge cuando existe un intervalo con cambio de signo. Newton es más veloz cerca de la raíz, pero puede fallar si la derivada es pequeña o el paso sale del intervalo; por eso implementamos una versión segura con respaldo.
 
 **¿Qué significa continuidad $C^2$ en el terreno?**<br>
-Que la altura, la primera derivada y la segunda derivada son continuas entre tramos. Esto evita esquinas artificiales y permite obtener una normal estable para los rebotes.
+Que la altura, la primera derivada y la segunda derivada son continuas entre tramos. Esto evita esquinas artificiales y representa de forma suave la superficie donde se calcula la colisión.
 
 **¿Cómo evitaron las cajas negras?**<br>
 Implementamos los algoritmos del núcleo en Python dentro de `src/numerics/`; las pruebas automatizadas verifican sus propiedades y resultados.
