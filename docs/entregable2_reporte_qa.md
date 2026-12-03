@@ -6,12 +6,31 @@
 - Layme Salas Rodrigo Fabricio (`rlaymes@unsa.edu.pe`)  
 **Versión evaluada:** Transición `v0.9-beta` $\rightarrow$ `v1.0`  
 **Fecha:** 03 de diciembre de 2026  
-
----
+**Repositorio:** [github.com/Brxyan02/metodos-numericos-gunbound](https://github.com/Brxyan02/metodos-numericos-gunbound)<br>
+**Ejecución de pruebas:** `python -m pytest -v`<br>
 
 ## 1. Alcance de la Versión Evaluada
 
 El núcleo matemático (`src/numerics/`), el modelo físico (`src/models/`), los dos modos de interfaz gráfica (`src/ui/gunbound.py` y `src/ui/game.py`), la suite de pruebas (`tests/`) y los experimentos de convergencia (`experiments/analisis_error.py`) se encuentran implementados al **100%** sin librerías de caja negra.
+
+### 1.1 Estructura del Proyecto
+
+```text
+gunbound-numerico/
+|-- main.py
+|-- requirements.txt
+|-- src/
+|   |-- numerics/ (splines, integrators, roots)
+|   |-- models/ (model, terrain, engine, battle)
+|   |-- ui/ (game, gunbound)
+|-- tests/ (test_numerics, test_battle)
+|-- experiments/ (analisis_error, capturar_pantallas)
+|-- results/ (datos CSV y graficas de convergencia)
+|-- exports/ (trayectorias CSV y capturas PNG)
+|-- docs/ (entregables, paper IEEE, presentacion e imagenes)
+```
+
+El núcleo numérico se mantiene separado del modelo físico y de la interfaz. `results/` conserva salidas de experimentos; `exports/` recibe archivos generados desde el juego.
 
 ---
 

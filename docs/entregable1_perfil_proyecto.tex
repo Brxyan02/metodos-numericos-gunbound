@@ -1,0 +1,460 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{longtable,array,calc}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage{url}
+\usepackage{color}
+\usepackage{graphicx}
+\graphicspath{{docs/img/}{img/}}
+
+\definecolor{unsa}{rgb}{0.08,0.20,0.36}
+\definecolor{unsaaccent}{rgb}{0.76,0.55,0.16}
+
+\urlstyle{tt}
+\providecommand{\href}[2]{\url{#1}}
+\setcounter{secnumdepth}{-1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{3em}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\texorpdfstring}[2]{#1}
+\providecommand{\toprule}{\hline}
+\providecommand{\midrule}{\hline}
+\providecommand{\bottomrule}{\hline}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+	{-2.6ex \@plus -1ex \@minus -.2ex}%
+	{1.4ex \@plus .2ex}%
+	{\normalfont\Large\bfseries\color{unsa}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+	{-2.2ex \@plus -1ex \@minus -.2ex}%
+	{1.0ex \@plus .2ex}%
+	{\normalfont\large\bfseries\color{unsa}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+	{-1.8ex \@plus -1ex \@minus -.2ex}%
+	{0.8ex \@plus .2ex}%
+	{\normalfont\normalsize\bfseries\color{unsa}}}
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{unsa}\small\bfseries Gunbound Numérico}
+\fancyfoot[C]{\color{unsa}\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\AtBeginEnvironment{longtable}{\small}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{0.55cm}
+{\color{unsa}\Large\bfseries UNIVERSIDAD NACIONAL DE SAN AGUSTÍN DE AREQUIPA\par}
+\vspace{0.3cm}
+{\large FACULTAD DE INGENIERÍA DE PRODUCCIÓN Y SERVICIOS\par}
+{\large ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS\par}
+\vspace{0.3cm}
+{\color{unsaaccent}\rule{0.68\textwidth}{1.2pt}\par}
+\vspace{0.35cm}
+\includegraphics[height=3.0cm]{logo_unsa.png}\par
+\vfill
+{\color{unsa}\Large\bfseries LABORATORIO DE MÉTODOS NUMÉRICOS\par}
+\vspace{0.55cm}
+{\color{unsa}\LARGE\bfseries ENTREGABLE 1\par}
+\vspace{0.25cm}
+{\Large Perfil de Proyecto\par}
+\vspace{0.25cm}
+{\large Motor físico 2D para videojuego de artillería mediante\par}
+{\large splines cúbicos naturales, Runge--Kutta y búsqueda de raíces\par}
+\vfill
+{\large\bfseries Integrantes\par}
+\vspace{0.2cm}
+{\large Auccacusi Conde Brayan Carlos\par}
+{\large Layme Salas Rodrigo Fabricio\par}
+\vfill
+{\color{unsaaccent}\rule{0.42\textwidth}{1.2pt}\par}
+\vspace{0.2cm}
+{\large Arequipa -- Perú\par}
+{\large 2026\par}
+\end{titlepage}
+\section{Primer Entregable: Perfil de Proyecto (Planteamiento y
+Modelado)}\label{primer-entregable-perfil-de-proyecto-planteamiento-y-modelado}
+
+\textbf{Proyecto:} Desarrollo de un Motor Físico 2D para Videojuego de
+Artillería (\emph{Gunbound Numérico}) mediante Splines Cúbicos
+Naturales, Integración Runge-Kutta de 4to Orden y Búsqueda de Raíces\\
+\textbf{Curso:} Métodos Numéricos --- VI Semestre (2026-B)\\
+\textbf{Institución:} Universidad Nacional de San Agustín de Arequipa
+(UNSA) --- Ingeniería de Sistemas\\
+\textbf{Tema:} Versión E --- Motor Físico para Videojuego 2D
+(Integración + Raíces + Splines)\\
+\textbf{Integrantes:}
+
+\begin{itemize}
+\tightlist
+\item
+  Auccacusi Conde Brayan Carlos (\texttt{baucccacusic@unsa.edu.pe})
+\item
+  Layme Salas Rodrigo Fabricio (\texttt{rlaymes@unsa.edu.pe})\\
+  \textbf{Fecha:} 03 de diciembre de 2026
+\end{itemize}
+
+\subsection{1. Resumen Ejecutivo}\label{1-resumen-ejecutivo}
+
+El presente proyecto implementa desde cero un motor físico bidimensional
+aplicado a un videojuego de artillería por turnos (\emph{Gunbound
+Numérico}), evitando el uso de librerías de caja negra (\texttt{scipy} o
+motores físicos externos) en el núcleo matemático. El sistema integra un
+\textbf{pipeline numérico de tres etapas secuenciales}:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Interpolación mediante Splines Cúbicos Naturales} (resueltos
+  con el algoritmo de Thomas en \(O(n)\)) para modelar un terreno
+  continuo \(S(x)\) de clase \(C^2\), su pendiente \(S'(x)\) y su
+  deformación dinámica ante cráteres.
+\item
+  \textbf{Integración Numérica de EDO mediante Runge-Kutta de 4to Orden
+  (RK4)} (comparado frente a Euler y Velocity-Verlet) para simular la
+  trayectoria balística bajo gravedad, viento horizontal y arrastre
+  aerodinámico cuadrático.
+\item
+  \textbf{Búsqueda de Raíces (Bisección, Newton-Raphson seguro y
+  Secante)} para determinar el instante exacto de impacto
+  \(\tau \in [0, h]\) donde \(g(\tau) = y(\tau) - S(x(\tau)) = 0\),
+  permitiendo calcular rebotes elásticos con la normal exacta de la
+  superficie y dotar a la CPU rival de puntería automática mediante
+  bisección.
+\end{enumerate}
+
+El resultado es un software interactivo en Python/Pygame con dos modos
+de ejecución (modo juego y modo laboratorio con sliders en tiempo real),
+25 pruebas unitarias automatizadas y exportación directa de resultados
+en CSV y PNG.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{2. Planteamiento del Problema y
+Justificación}\label{2-planteamiento-del-problema-y-justificaciuxf3n}
+
+\subsubsection{2.1 Contexto del
+Problema}\label{21-contexto-del-problema}
+
+En la simulación física de videojuegos 2D sobre terrenos irregulares y
+destruibles surgen tres desafíos numéricos fundamentales:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Representación discreta del terreno:} Un terreno definido
+  únicamente por segmentos rectos presenta discontinuidades en la
+  derivada \(S'(x)\), produciendo rebotes erráticos en los vértices. Se
+  requiere una interpolación suave de clase \(C^2\) que además pueda
+  recalcularse eficientemente cada vez que una explosión genera un
+  cráter.
+\item
+  \textbf{Ausencia de solución analítica cerrada:} Al incorporar
+  arrastre aerodinámico cuadrático proporcional a
+  \(|\mathbf{v}_{\text{rel}}|\mathbf{v}_{\text{rel}}\) y viento
+  \(\mathbf{w}\), el sistema de ecuaciones diferenciales ordinarias
+  (EDO) acopladas deja de tener solución cerrada, exigiendo un
+  integrador de alto orden estable y preciso.
+\item
+  \textbf{Detección continua de colisiones (\emph{tunneling}):}
+  Verificar la colisión solo en pasos discretos \(t_k = k h\) provoca
+  que proyectiles rápidos atraviesen el terreno o impacten por debajo de
+  la superficie, introduciendo errores visuales y físicos.
+\end{enumerate}
+
+\subsubsection{2.2 Justificación de Algoritmos Desde
+Cero}\label{22-justificaciuxf3n-de-algoritmos-desde-cero}
+
+Implementar los algoritmos numéricos directamente en Python puro
+(\texttt{src/numerics/}) garantiza:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Transparencia algorítmica:} Control total sobre tolerancias,
+  criterios de parada, manejo de pivotes nulos y derivadas cercanas a
+  cero.
+\item
+  \textbf{Análisis empírico del error:} Posibilidad de alternar en
+  tiempo real entre RK4 (\(O(h^4)\)), Velocity-Verlet (\(O(h^2)\)) y
+  Euler (\(O(h)\)), así como entre Bisección, Newton seguro y Secante,
+  evidenciando las diferencias de precisión y convergencia.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{3. Objetivos}\label{3-objetivos}
+
+\subsubsection{3.1 Objetivo General}\label{31-objetivo-general}
+
+Desarrollar e implementar un motor físico 2D y su interfaz gráfica
+interactiva (\emph{Gunbound Numérico}) integrando splines cúbicos
+naturales, métodos de integración de EDO (RK4) y algoritmos de búsqueda
+de raíces programados desde cero, validando su precisión y orden de
+convergencia.
+
+\subsubsection{3.2 Objetivos
+Específicos}\label{32-objetivos-especuxedficos}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Modelado de Terreno (Splines):} Implementar
+  \texttt{CubicSpline} con algoritmo de Thomas (\(O(n)\)) para generar
+  terrenos suaves \(C^2\), evaluar pendientes \(S'(x)\) y recalcular
+  cráteres destructivos.
+\item
+  \textbf{Integración Balística (EDO):} Implementar
+  \texttt{euler\_step}, \texttt{verlet\_step} y \texttt{rk4\_step} para
+  resolver el sistema \(\mathbf{u}' = f(t, \mathbf{u})\) con gravedad,
+  viento y arrastre cuadrático/lineal.
+\item
+  \textbf{Detección Exacta de Impactos e IA (Raíces):} Implementar
+  \texttt{bisection}, \texttt{newton} (con respaldo de bisección) y
+  \texttt{secant} para resolver \(g(\tau) = y(\tau) - S(x(\tau)) = 0\) y
+  resolver el problema inverso de puntería de la CPU.
+\item
+  \textbf{Interfaz Gráfica y Validación:} Construir la GUI en Pygame
+  (modo juego + modo laboratorio) con exportación CSV/PNG y una suite de
+  pruebas unitarias y experimentos de convergencia.
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{4. Marco Teórico y Formulación
+Matemática}\label{4-marco-teuxf3rico-y-formulaciuxf3n-matemuxe1tica}
+
+\subsubsection{4.1 Modelo Balístico
+(EDO)}\label{41-modelo-baluxedstico-edo}
+
+El estado del proyectil se define como
+\(\mathbf{u}(t) = [x(t), y(t), v_x(t), v_y(t)]^T\). Sea la velocidad
+relativa al viento \(\mathbf{v}_{\text{rel}} = [v_x - w_x, v_y]^T\): \[
+\frac{dx}{dt} = v_x, \qquad \frac{dy}{dt} = v_y
+\] \[
+\frac{dv_x}{dt} = -\frac{k}{m} \|\mathbf{v}_{\text{rel}}\| (v_x - w_x), \qquad \frac{dv_y}{dt} = -g - \frac{k}{m} \|\mathbf{v}_{\text{rel}}\| v_y
+\] Para validación analítica se contempla además el modelo de arrastre
+lineal
+\(\mathbf{a} = -(k/m)\mathbf{v}_{\text{rel}} - g\hat{\mathbf{y}}\), cuya
+solución cerrada está implementada en \texttt{linear\_drag\_exact()}.
+
+\subsubsection{4.2 Módulo 1 --- Spline Cúbico
+Natural}\label{42-muxf3dulo-1--spline-cuxfabico-natural}
+
+Dados \(n \ge 3\) nodos \((x_i, y_i)\) estrictamente crecientes con
+\(h_i = x_{i+1} - x_i\), las segundas derivadas \(M_i = S''(x_i)\)
+satisfacen \(M_0 = M_{n-1} = 0\) y el sistema tridiagonal para
+\(i = 1, \dots, n-2\): \[
+h_{i-1} M_{i-1} + 2(h_{i-1} + h_i) M_i + h_i M_{i+1} = 6\left(\frac{y_{i+1} - y_i}{h_i} - \frac{y_i - y_{i-1}}{h_{i-1}}\right)
+\] Resuelto mediante el algoritmo de Thomas en complejidad \(O(n)\). La
+evaluación en \(x \in [x_i, x_{i+1}]\) localiza el intervalo por
+búsqueda binaria en \(O(\log n)\).
+
+\paragraph{Mini ejemplo numérico: Construcción paso a paso del
+terreno}\label{mini-ejemplo-numuxe9rico-construcciuxf3n-paso-a-paso-del-terreno}
+
+Supongamos 4 nodos de control del terreno espaciados cada
+\(\Delta x = 4\text{ m}\) (\texttt{NODE\_DX\ =\ 4.0}):
+\[(x_0, y_0) = (0, 10), \quad (x_1, y_1) = (4, 14), \quad (x_2, y_2) = (8, 12), \quad (x_3, y_3) = (12, 16)\]
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Condiciones naturales y pasos:} \(h_0 = h_1 = h_2 = 4\), y
+  \(M_0 = M_3 = 0\).
+\item
+  \textbf{Sistema tridiagonal (\(2 \times 2\) para \(M_1, M_2\)):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Para \(i=1\):
+    \(16 M_1 + 4 M_2 = 6\left(\frac{12-14}{4} - \frac{14-10}{4}\right) = -9\)
+  \item
+    Para \(i=2\):
+    \(4 M_1 + 16 M_2 = 6\left(\frac{16-12}{4} - \frac{12-14}{4}\right) = +9\)
+  \end{itemize}
+\item
+  \textbf{Resolución con el algoritmo de Thomas
+  (\texttt{solve\_tridiagonal}):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Barrido hacia adelante: \(c'_0 = 4/16 = 0.25\),
+    \(d'_0 = -9/16 = -0.5625\); \(\text{den} = 16 - 4(0.25) = 15\),
+    \(d'_1 = (9 - 4(-0.5625))/15 = 0.75\).
+  \item
+    Sustitución hacia atrás: \(M_2 = 0.75\),
+    \(M_1 = -0.5625 - 0.25(0.75) = -0.75\).
+  \end{itemize}
+\item
+  \textbf{Evaluación en un punto intermedio
+  (\(x = 6\text{ m} \in [4, 8]\)):}
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Altura del terreno:
+    \(S(6) = (3.5 + 0.5)(2) + (3.0 - 0.5)(2) = \mathbf{13.0\text{ m}}\).
+  \item
+    Pendiente para la normal del rebote:
+    \(S'(6) = 0.375 + 0.375 - 4.0 + 2.5 = \mathbf{-0.75}\).
+  \end{itemize}
+\end{enumerate}
+
+\subsubsection{4.3 Módulo 2 --- Integración Numérica
+(RK4)}\label{43-muxf3dulo-2--integraciuxf3n-numuxe9rica-rk4}
+
+En cada paso \(t \to t + h\), el método clásico de Runge-Kutta de cuarto
+orden evalúa cuatro pendientes: \[
+\mathbf{k}_1 = f(t, \mathbf{u}), \quad \mathbf{k}_2 = f\left(t + \tfrac{h}{2}, \mathbf{u} + \tfrac{h}{2}\mathbf{k}_1\right), \quad \mathbf{k}_3 = f\left(t + \tfrac{h}{2}, \mathbf{u} + \tfrac{h}{2}\mathbf{k}_2\right), \quad \mathbf{k}_4 = f(t + h, \mathbf{u} + h\mathbf{k}_3)
+\] \[
+\mathbf{u}_{n+1} = \mathbf{u}_n + \frac{h}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)
+\] con error de truncamiento local \(O(h^5)\) y error global \(O(h^4)\).
+
+\subsubsection{4.4 Módulo 3 --- Búsqueda de Raíces y Rebote
+Elástico}\label{44-muxf3dulo-3--buxfasqueda-de-rauxedces-y-rebote-eluxe1stico}
+
+Cuando en un paso \([t_k, t_k + h]\) ocurre \(g(0) > 0\) y
+\(g(h) \le 0\) para \(g(\tau) = y(\tau) - S(x(\tau))\), se busca la raíz
+\(\tau^* \in [0, h]\) mediante:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Bisección:} Convergencia lineal garantizada.
+\item
+  \textbf{Newton seguro:} Usa la derivada exacta
+  \(g'(\tau) = v_y(\tau) - S'(x(\tau))v_x(\tau)\) y recurre a bisección
+  si \(|g'(\tau)| < 10^{-14}\) o el paso sale del intervalo.
+\item
+  \textbf{Secante:} Convergencia superlineal (\(\varphi \approx 1.618\))
+  sin requerir derivada.
+\end{itemize}
+
+En el impacto, la normal unitaria del terreno es
+\(\mathbf{n} = \frac{(-S'(x^*), 1)}{\sqrt{1 + S'(x^*)^2}}\) y la
+velocidad reflejada con restitución \(e \in [0, 1]\) es: \[
+\mathbf{v}' = \mathbf{v} - (1 + e)(\mathbf{v} \cdot \mathbf{n})\mathbf{n}
+\]
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{5. Especificación de Requerimientos (SRS
+Simplificado)}\label{5-especificaciuxf3n-de-requerimientos-srs-simplificado}
+
+\subsubsection{5.1 Requerimientos Funcionales
+(RF)}\label{51-requerimientos-funcionales-rf}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{RF1:} Generación procedural de terrenos suaves y deformación
+  en tiempo real mediante cráteres.
+\item
+  \textbf{RF2:} Simulación balística seleccionando integrador
+  (\texttt{rk4}, \texttt{euler}, \texttt{verlet}) y paso \(h\).
+\item
+  \textbf{RF3:} Detección exacta del impacto mediante
+  \texttt{bisection}, \texttt{newton} o \texttt{secant} y cálculo de
+  rebotes.
+\item
+  \textbf{RF4:} Dos interfaces interactivas en Pygame: Modo Juego
+  (\texttt{main.py}, 1P vs CPU y 2P local) y Modo Laboratorio
+  (\texttt{main.py\ -\/-lab}, con sliders de parámetros físicos).
+\item
+  \textbf{RF5:} Exportación de trayectorias en CSV
+  (\texttt{t,\ x,\ y,\ vx,\ vy}) y capturas de pantalla en PNG en la
+  carpeta \texttt{exports/}.
+\end{itemize}
+
+\subsubsection{5.2 Requerimientos No Funcionales
+(RNF)}\label{52-requerimientos-no-funcionales-rnf}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{RNF1:} Implementación en Python 3 sin dependencias de caja
+  negra (\texttt{scipy}) en \texttt{src/numerics/}.
+\item
+  \textbf{RNF2:} Arquitectura modular desacoplada (\texttt{numerics} /
+  \texttt{models} / \texttt{ui}).
+\item
+  \textbf{RNF3:} Validación estricta de parámetros físicos
+  (\(m > 0, g > 0, k \ge 0, e \in [0, 1], h > 0\)) y nodos del spline.
+\item
+  \textbf{RNF4:} Cobertura mediante pruebas unitarias automatizadas con
+  \texttt{pytest}.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{6. Arquitectura del Sistema y Plan de
+Trabajo}\label{6-arquitectura-del-sistema-y-plan-de-trabajo}
+
+\subsubsection{6.1 Arquitectura Modular}\label{61-arquitectura-modular}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{src/numerics/}: \texttt{splines.py}, \texttt{integrators.py},
+  \texttt{roots.py} (algoritmos puros).
+\item
+  \texttt{src/models/}: \texttt{model.py} (EDO), \texttt{terrain.py}
+  (generación de terreno), \texttt{engine.py} (simulación y rebote),
+  \texttt{battle.py} (reglas de juego, cráteres, daño e IA).
+\item
+  \texttt{src/ui/}: \texttt{gunbound.py} (juego completo) y
+  \texttt{game.py} (laboratorio interactivo).
+\item
+  \texttt{tests/} y \texttt{experiments/}: verificación matemática y
+  análisis de convergencia.
+\end{itemize}
+
+\subsubsection{6.2 Cronograma (2
+Semanas)}\label{62-cronograma-2-semanas}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1900}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4700}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3400}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Semana
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Actividad Principal
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Entregable
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Semana 1 (Días 1--4) & Formulación matemática, algoritmo de Thomas,
+\texttt{CubicSpline}, integradores y raíces & Perfil de Proyecto
+(Entregable 1) \\
+Semana 1 (Días 5--7) & Integración en \texttt{src/models/}, pruebas
+unitarias iniciales y modo laboratorio & Tag \texttt{v0.9-beta} +
+Reporte QA \\
+Semana 2 (Días 8--11) & Modo Gunbound completo, IA, exportación CSV/PNG
+en ambos modos, docstrings & Tag \texttt{v1.0} \\
+Semana 2 (Días 12--14) & Experimentos de error (\texttt{results/}),
+Paper IEEE 2 columnas y presentación & Sustentación Final \\
+\end{longtable}
+}
+\end{document}

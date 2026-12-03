@@ -1,0 +1,387 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{longtable,array,calc}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage{url}
+\usepackage{color}
+\usepackage{graphicx}
+\graphicspath{{docs/img/}{img/}}
+
+\definecolor{unsa}{rgb}{0.08,0.20,0.36}
+\definecolor{unsaaccent}{rgb}{0.76,0.55,0.16}
+
+\urlstyle{tt}
+\providecommand{\href}[2]{\url{#1}}
+\setcounter{secnumdepth}{-1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{3em}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\texorpdfstring}[2]{#1}
+\providecommand{\toprule}{\hline}
+\providecommand{\midrule}{\hline}
+\providecommand{\bottomrule}{\hline}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+	{-2.6ex \@plus -1ex \@minus -.2ex}%
+	{1.4ex \@plus .2ex}%
+	{\normalfont\Large\bfseries\color{unsa}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+	{-2.2ex \@plus -1ex \@minus -.2ex}%
+	{1.0ex \@plus .2ex}%
+	{\normalfont\large\bfseries\color{unsa}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+	{-1.8ex \@plus -1ex \@minus -.2ex}%
+	{0.8ex \@plus .2ex}%
+	{\normalfont\normalsize\bfseries\color{unsa}}}
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{unsa}\small\bfseries Gunbound Numérico}
+\fancyfoot[C]{\color{unsa}\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\AtBeginEnvironment{longtable}{\small}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{0.55cm}
+{\color{unsa}\Large\bfseries UNIVERSIDAD NACIONAL DE SAN AGUSTÍN DE AREQUIPA\par}
+\vspace{0.3cm}
+{\large FACULTAD DE INGENIERÍA DE PRODUCCIÓN Y SERVICIOS\par}
+{\large ESCUELA PROFESIONAL DE INGENIERÍA DE SISTEMAS\par}
+\vspace{0.3cm}
+{\color{unsaaccent}\rule{0.68\textwidth}{1.2pt}\par}
+\vspace{0.35cm}
+\includegraphics[height=3.0cm]{logo_unsa.png}\par
+\vfill
+{\color{unsa}\Large\bfseries LABORATORIO DE MÉTODOS NUMÉRICOS\par}
+\vspace{0.55cm}
+{\color{unsa}\LARGE\bfseries ENTREGABLE 2\par}
+\vspace{0.25cm}
+{\Large Reporte de Aseguramiento de Calidad\par}
+{\large Gunbound Numérico -- Motor Físico 2D\par}
+\vspace{0.2cm}
+{\small\url{https://github.com/Brxyan02/metodos-numericos-gunbound}\par}
+\vfill
+{\large\bfseries Integrantes\par}
+\vspace{0.2cm}
+{\large Auccacusi Conde Brayan Carlos\par}
+{\large Layme Salas Rodrigo Fabricio\par}
+\vfill
+{\color{unsaaccent}\rule{0.42\textwidth}{1.2pt}\par}
+\vspace{0.2cm}
+{\large Arequipa -- Perú\par}
+{\large 2026\par}
+\end{titlepage}
+\section{Segundo Entregable: Reporte de Aseguramiento de Calidad
+(QA)}\label{segundo-entregable-reporte-de-aseguramiento-de-calidad-qa}
+
+\textbf{Proyecto:} Gunbound Numérico --- Motor Físico 2D (Versión E)\\
+\textbf{Integrantes:}
+
+\begin{itemize}
+\tightlist
+\item
+  Auccacusi Conde Brayan Carlos (\texttt{baucccacusic@unsa.edu.pe})
+\item
+  Layme Salas Rodrigo Fabricio (\texttt{rlaymes@unsa.edu.pe})\\
+  \textbf{Versión evaluada:} Transición \texttt{v0.9-beta}
+  \(\rightarrow\) \texttt{v1.0}\\
+  \textbf{Fecha:} 03 de diciembre de 2026\\
+  \textbf{Repositorio:}
+  \href{https://github.com/Brxyan02/metodos-numericos-gunbound}{github.com/Brxyan02/metodos-numericos-gunbound}\\
+  \textbf{Ejecución de pruebas:} \texttt{python\ -m\ pytest\ -v}
+\end{itemize}
+
+\subsection{1. Alcance de la Versión
+Evaluada}\label{1-alcance-de-la-versiuxf3n-evaluada}
+
+El núcleo matemático (\texttt{src/numerics/}), el modelo físico
+(\texttt{src/models/}), los dos modos de interfaz gráfica
+(\texttt{src/ui/gunbound.py} y \texttt{src/ui/game.py}), la suite de
+pruebas (\texttt{tests/}) y los experimentos de convergencia
+(\url{experiments/analisis_error.py}) se encuentran implementados al
+\textbf{100\%} sin librerías de caja negra.
+
+\subsubsection{1.1 Estructura del
+Proyecto}\label{11-estructura-del-proyecto}
+
+\begin{verbatim}
+gunbound-numerico/
+|-- main.py
+|-- requirements.txt
+|-- src/
+|   |-- numerics/ (splines, integrators, roots)
+|   |-- models/ (model, terrain, engine, battle)
+|   |-- ui/ (game, gunbound)
+|-- tests/ (test_numerics, test_battle)
+|-- experiments/ (analisis_error, capturar_pantallas)
+|-- results/ (datos CSV y graficas de convergencia)
+|-- exports/ (trayectorias CSV y capturas PNG)
+|-- docs/ (entregables, paper IEEE, presentacion e imagenes)
+\end{verbatim}
+
+El núcleo numérico se mantiene separado del modelo físico y de la
+interfaz. \texttt{results/} conserva salidas de experimentos;
+\texttt{exports/} recibe archivos generados desde el juego.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{2. Pruebas Unitarias y Verificación Matemática
+(V\&V)}\label{2-pruebas-unitarias-y-verificaciuxf3n-matemuxe1tica-vv}
+
+La ejecución completa de \texttt{pytest\ -v} sobre
+\texttt{tests/test\_numerics.py} y \texttt{tests/test\_battle.py} arrojó
+\textbf{25/25 pruebas aprobadas (100\% pass)} en \textbf{0.27 s}:
+
+\subsubsection{\texorpdfstring{2.1 Verificación de Splines Cúbicos
+Naturales
+(\texttt{CubicSpline})}{2.1 Verificación de Splines Cúbicos Naturales (CubicSpline)}}\label{21-verificaciuxf3n-de-splines-cuxfabicos-naturales-cubicspline}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Interpolación exacta en nodos
+  (\url{test_spline_pasa_por_los_nodos}):} Error \(< 10^{-12}\) en todos
+  los nodos de control.
+\item
+  \textbf{Continuidad \(C^2\) (\url{test_spline_continuidad_C2}):}
+  Verificada la igualdad de límites laterales de \(S(x)\), \(S'(x)\) y
+  \(S''(x)\) en cada nodo interior.
+\item
+  \textbf{Condiciones naturales
+  (\url{test_spline_segunda_derivada_natural}):}
+  \(S''(x_0) = S''(x_{n-1}) = 0\) dentro de tolerancia de punto
+  flotante.
+\item
+  \textbf{Convergencia sobre \(\sin(x)\)
+  (\texttt{test\_spline\_error\_sin}, \texttt{analisis\_error.py}):} Al
+  duplicar nodos \(n \in \{4, 8, 16, 32, 64\}\), el error máximo en la
+  zona interior decrece de \(2.002 \times 10^{-2}\) (\(n=4\)) a
+  \(2.422 \times 10^{-7}\) (\(n=64\)), con \textbf{orden observado
+  \(= 4.08\)} (teórico \(O(h^4)\)).
+\end{itemize}
+
+\subsubsection{\texorpdfstring{2.2 Verificación de Integradores de EDO
+(\texttt{euler}, \texttt{verlet},
+\texttt{rk4})}{2.2 Verificación de Integradores de EDO (euler, verlet, rk4)}}\label{22-verificaciuxf3n-de-integradores-de-edo-euler-verlet-rk4}
+
+Comparación frente a la solución analítica exacta con arrastre lineal
+(\texttt{linear\_drag\_exact}) en \(t \in [0, 3]\text{ s}\) para
+\(h \in \{0.2, 0.1, 0.05, 0.025, 0.0125, 0.00625\}\):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1400}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1600}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Método
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Orden Teórico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Orden Observado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Error con \(h=0.2\)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Error con \(h=0.00625\)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Euler explícito & \(1.0\) & \textbf{1.01} & \(2.1060\) &
+\(6.411 \times 10^{-2}\) \\
+Velocity-Verlet & \(2.0\) & \textbf{2.01} & \(4.290 \times 10^{-2}\) &
+\(4.009 \times 10^{-5}\) \\
+Runge-Kutta 4 (RK4) & \(4.0\) & \textbf{4.01} & \(7.758 \times 10^{-6}\)
+& \(7.036 \times 10^{-12}\) \\
+\end{longtable}
+}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Conservación de energía
+  (\url{test_energia_sin_arrastre_rk4}):} Sin arrastre (\(k=0\)), RK4
+  conserva la energía mecánica \(E = \frac{1}{2}mv^2 + mgy\) con deriva
+  despreciable.
+\end{itemize}
+
+\subsubsection{2.3 Verificación de Búsqueda de Raíces y Colisión
+Exacta}\label{23-verificaciuxf3n-de-buxfasqueda-de-rauxedces-y-colisiuxf3n-exacta}
+
+Comparación para el instante de impacto de referencia
+\(t^* = 2.902730056194\text{ s}\):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2700}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2800}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tolerancia
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Bisección (iter.)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Newton seguro (iter.)
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Secante (iter.)
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\(10^{-2}\) & 1 & 1 & 1 \\
+\(10^{-6}\) & 14 & 3 & 3 \\
+\(10^{-10}\) & 27 & 3 & 4 \\
+\(10^{-12}\) & 34 & 4 & 4 \\
+\end{longtable}
+}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Cero \emph{tunneling}
+  (\url{test_impacto_exacto_sobre_el_terreno},
+  \url{test_sin_atravesar_el_terreno}):} Todos los puntos de la
+  trayectoria antes del impacto satisfacen \(y_i \ge S(x_i) - 10^{-9}\),
+  y el punto de impacto cumple \(|y^* - S(x^*)| < 10^{-9}\).
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{3. Pruebas de Integración (Flujo
+End-to-End)}\label{3-pruebas-de-integraciuxf3n-flujo-end-to-end}
+
+Las 7 pruebas en \texttt{tests/test\_battle.py} validan el flujo
+completo del motor de juego:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Generación de terreno y plataformas
+  (\url{test_terreno_en_rango_y_plataformas}):} 20 semillas verifican
+  alturas dentro de \([1.5, 31]\) y pendiente \(|S'(x)| < 0.6\) en las
+  zonas de aparición.
+\item
+  \textbf{Deformación destructiva
+  (\url{test_crater_baja_el_terreno_y_mantiene_el_spline}):} Un cráter
+  reduce la cota local manteniendo la continuidad \(C^2\) del spline
+  recalculado.
+\item
+  \textbf{Viento y desplazamiento
+  (\url{test_viento_desplaza_el_impacto}):} Viento positivo desplaza
+  \(x_{\text{impacto}}\) hacia la derecha de forma consistente.
+\item
+  \textbf{Impacto directo y daño
+  (\url{test_impacto_directo_corta_la_trayectoria},
+  \url{test_dano_decrece_con_la_distancia}):} Detección temprana sobre
+  el tanque rival y atenuación radial del daño.
+\item
+  \textbf{IA por bisección (\url{test_ia_acierta_cerca_sin_ruido}):} La
+  CPU resuelve \(E(p) = x_{\text{impacto}}(p) - x_{\text{rival}} = 0\)
+  acertando en el objetivo.
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{4. Pruebas de Usabilidad y Manejo de Errores (Casos de
+Borde)}\label{4-pruebas-de-usabilidad-y-manejo-de-errores-casos-de-borde}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3700}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2800}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Caso de borde probado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Comportamiento verificado
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prueba asociada
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Menos de 3 nodos o nodos \(x_i\) repetidos/no crecientes & Lanza
+\texttt{ValueError} descriptivo &
+\url{test_spline_entradas_invalidas} \\
+Intervalo de bisección sin cambio de signo \(f(a)f(b)>0\) & Lanza
+\texttt{ValueError} & \url{test_biseccion_sin_cambio_de_signo} \\
+Derivada nula \(f'(x)=0\) en Newton sin \texttt{bracket} & Lanza
+\texttt{ZeroDivisionError} & \url{test_newton_derivada_nula} \\
+Derivada nula en Newton seguro con \texttt{bracket} & Conmuta a paso de
+bisección y converge & \url{test_newton_seguro_con_derivada_nula} \\
+Paso \(h \le 0\), masa \(m \le 0\), \(g \le 0\), \(k < 0\),
+\(e \notin [0,1]\) & Lanza \texttt{ValueError} vía
+\texttt{PhysicsParams.validate()} & \url{test_parametros_invalidos} \\
+Exportar CSV antes de disparar en GUI & Muestra mensaje informativo sin
+cerrar la app & Verificado en \texttt{game.py} y \texttt{gunbound.py} \\
+\end{longtable}
+}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{\texorpdfstring{5. Registro de Incidencias y Correcciones
+(\texttt{v0.9-beta} \(\rightarrow\)
+\texttt{v1.0})}{5. Registro de Incidencias y Correcciones (v0.9-beta \textbackslash rightarrow v1.0)}}\label{5-registro-de-incidencias-y-correcciones-v09-beta-rightarrow-v10}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.0800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1200}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Hallazgo en Beta (\texttt{v0.9-beta})
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Severidad
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Corrección aplicada para \texttt{v1.0}
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Estado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+QA-01 & Carpeta de modelos llamada \texttt{src/physics/} en lugar de
+\texttt{src/models/} & Baja & Renombrada a \texttt{src/models/} y
+actualizados todos los imports & \textbf{Resuelto} \\
+QA-02 & \texttt{requirements.txt} listaba \texttt{numpy} sin ser
+utilizado en el código & Baja & Eliminado \texttt{numpy} de
+\texttt{requirements.txt} & \textbf{Resuelto} \\
+QA-03 & Docstrings incompletos en \texttt{src/numerics/} (faltaba
+complejidad y args) & Media & Completados docstrings con \texttt{Args},
+\texttt{Returns}, \texttt{Raises} y \texttt{Complejidad} &
+\textbf{Resuelto} \\
+QA-04 & Modo juego (\texttt{gunbound.py}) no exportaba CSV ni PNG &
+Media & Agregados atajos \texttt{C} (CSV) y \texttt{P} (PNG) con
+feedback en pantalla & \textbf{Resuelto} \\
+QA-05 & Carpeta \texttt{docs/} vacía sin documentación técnica ni QA &
+Alta & Generados Entregable 1, Reporte QA, Paper IEEE y Diapositivas &
+\textbf{Resuelto} \\
+\end{longtable}
+}
+\end{document}

@@ -1,0 +1,57 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{longtable,array,calc}
+\usepackage{fancyhdr}
+\usepackage{etoolbox}
+\usepackage{url}
+\usepackage{color}
+\usepackage{graphicx}
+\graphicspath{{docs/img/}{img/}}
+
+\definecolor{unsa}{rgb}{0.08,0.20,0.36}
+\definecolor{unsaaccent}{rgb}{0.76,0.55,0.16}
+
+\urlstyle{tt}
+\providecommand{\href}[2]{\url{#1}}
+\setcounter{secnumdepth}{-1}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlength{\emergencystretch}{3em}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\texorpdfstring}[2]{#1}
+\providecommand{\toprule}{\hline}
+\providecommand{\midrule}{\hline}
+\providecommand{\bottomrule}{\hline}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+	{-2.6ex \@plus -1ex \@minus -.2ex}%
+	{1.4ex \@plus .2ex}%
+	{\normalfont\Large\bfseries\color{unsa}}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+	{-2.2ex \@plus -1ex \@minus -.2ex}%
+	{1.0ex \@plus .2ex}%
+	{\normalfont\large\bfseries\color{unsa}}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+	{-1.8ex \@plus -1ex \@minus -.2ex}%
+	{0.8ex \@plus .2ex}%
+	{\normalfont\normalsize\bfseries\color{unsa}}}
+\makeatother
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\color{unsa}\small\bfseries Gunbound Numérico}
+\fancyfoot[C]{\color{unsa}\thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\AtBeginEnvironment{longtable}{\small}
+
+\begin{document}
+$for(include-before)$
+$include-before$
+$endfor$
+$body$
+\end{document}

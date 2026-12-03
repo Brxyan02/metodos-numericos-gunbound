@@ -9,8 +9,6 @@
 - Layme Salas Rodrigo Fabricio (`rlaymes@unsa.edu.pe`)  
 **Fecha:** 03 de diciembre de 2026  
 
----
-
 ## 1. Resumen Ejecutivo
 
 El presente proyecto implementa desde cero un motor físico bidimensional aplicado a un videojuego de artillería por turnos (*Gunbound Numérico*), evitando el uso de librerías de caja negra (`scipy` o motores físicos externos) en el núcleo matemático. El sistema integra un **pipeline numérico de tres etapas secuenciales**:
