@@ -1,0 +1,128 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[paperwidth=16cm,paperheight=9cm,margin=0.9cm]{geometry}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+
+\newcommand{\slide}[1]{\newpage\begin{center}{\Large\bfseries #1}\end{center}\vspace{0.3em}\hrule\vspace{0.6em}}
+
+\begin{document}
+
+% --- Slide 1: Portada ---
+\vspace*{1.0cm}
+\begin{center}
+{\LARGE\bfseries Gunbound Numérico: Motor Físico 2D}\\[0.4em]
+{\large Splines Cúbicos Naturales $\cdot$ Runge-Kutta 4 $\cdot$ Búsqueda de Raíces}\\[1.0em]
+\hrule
+\vspace{0.8em}
+{\normalsize \textbf{Trabajo Final de Métodos Numéricos (Versión E)}}\\[0.4em]
+{\small Auccacusi Conde Brayan Carlos (\texttt{baucccacusic@unsa.edu.pe})}\\
+{\small Layme Salas Rodrigo Fabricio (\texttt{rlaymes@unsa.edu.pe})}\\[0.6em]
+{\small\itshape Universidad Nacional de San Agustín de Arequipa (UNSA) --- Diciembre 2026}
+\end{center}
+
+% --- Slide 2: Gancho y Problema ---
+\slide{1. El Problema: Física Real sin Cajas Negras}
+\begin{itemize}
+    \item \textbf{Desafío 1 (Terreno):} Una poligonal recta tiene pendientes discontinuas (rebotes erráticos) y no soporta cráteres suaves.
+    \item \textbf{Desafío 2 (Trayectoria):} Con arrastre cuadrático $-\frac{k}{m}|\mathbf{v}_{\text{rel}}|\mathbf{v}_{\text{rel}}$ y viento $w_x$, la EDO no tiene solución analítica cerrada.
+    \item \textbf{Desafío 3 (Colisión):} Verificar impactos solo en pasos discretos $t_k = k h$ causa \textit{tunneling} (el proyectil atraviesa el suelo).
+    \item \textbf{Meta:} Programar los 3 métodos numéricos \textbf{desde cero} en Python puro (`src/numerics/`) e integrarlos en un juego interactivo.
+\end{itemize}
+
+% --- Slide 3: Solución / Pipeline ---
+\slide{2. Arquitectura y Pipeline Numérico}
+\begin{center}
+\textbf{Puntos de control} $\xrightarrow{\text{Thomas } O(n)}$ \textbf{Spline $S(x)$} $\xrightarrow{\text{RK4 } O(h^4)}$ \textbf{Trayectoria $\mathbf{u}(t)$} $\xrightarrow{\text{Raíz } g(\tau)=0}$ \textbf{Impacto / Rebote}
+\end{center}
+\vspace{0.4em}
+\begin{itemize}
+    \item \texttt{src/numerics/}: \texttt{splines.py}, \texttt{integrators.py}, \texttt{roots.py} (algoritmos puros con análisis de complejidad).
+    \item \texttt{src/models/}: \texttt{model.py} (EDO), \texttt{terrain.py}, \texttt{engine.py} (colisión y rebote), \texttt{battle.py} (cráteres e IA).
+    \item \texttt{src/ui/}: \texttt{gunbound.py} (juego 1P vs CPU / 2P) y \texttt{game.py} (laboratorio \texttt{--lab} con sliders).
+\end{itemize}
+
+% --- Slide 4: Etapa 1 - Splines ---
+\slide{3. Etapa 1: Terreno Suave $C^2$ y Cráteres Destructivos}
+\begin{itemize}
+    \item \textbf{Spline Cúbico Natural:} $S''(x_0) = S''(x_{n-1}) = 0$, resuelto con el \textbf{algoritmo de Thomas} en tiempo $O(n)$.
+    \item \textbf{Evaluación rápida:} Búsqueda binaria del intervalo en $O(\log n)$ para $S(x)$, $S'(x)$ y $S''(x)$.
+    \item \textbf{Cráteres:} Cada explosión baja los nodos cercanos y recalcula el spline en $O(n)$ manteniendo suavidad $C^2$.
+    \item \textbf{Normal exacta para rebotes:} $\mathbf{n} = \frac{(-S'(x^*), 1)}{\sqrt{1 + S'(x^*)^2}}$.
+\end{itemize}
+
+% --- Slide 5: Etapa 2 - RK4 ---
+\slide{4. Etapa 2: Integración Balística (RK4 vs Euler / Verlet)}
+\begin{itemize}
+    \item Estado $\mathbf{u} = [x, y, v_x, v_y]^T$ bajo gravedad $g$, viento $w_x$ y arrastre cuadrático.
+    \item \textbf{Euler explícito:} Orden $O(h)$, error $> 2.1\text{ m}$ con $h=0.2\text{ s}$.
+    \item \textbf{Velocity-Verlet:} Orden $O(h^2)$, error $4.29\times 10^{-2}\text{ m}$ con $h=0.2\text{ s}$.
+    \item \textbf{RK4 clásico:} 4 pendientes por paso, orden $O(h^4)$, error $7.76\times 10^{-6}\text{ m}$ con $h=0.2\text{ s}$ (y $10^{-9}\text{ m}$ en el juego con $h=0.02\text{ s}$).
+\end{itemize}
+
+% --- Slide 6: Etapa 3 - Raíces e IA ---
+\slide{5. Etapa 3: Impacto Exacto e Inteligencia Artificial}
+\begin{itemize}
+    \item Cuando $g(0) > 0$ y $g(h) \le 0$ para $g(\tau) = y(\tau) - S(x(\tau))$:
+    \begin{itemize}
+        \item \textbf{Bisección:} Convergencia lineal garantizada ($34$ iter. para $\text{tol}=10^{-12}$).
+        \item \textbf{Newton seguro:} Usa $g'(\tau) = v_y - S'(x)v_x$ con respaldo de bisección ($4$ iter. para $\text{tol}=10^{-12}$).
+        \item \textbf{Secante:} Sin derivada, orden $\varphi \approx 1.618$ ($4$ iter. para $\text{tol}=10^{-12}$).
+    \end{itemize}
+    \item \textbf{IA Rival:} Resuelve $E(p) = x_{\text{impacto}}(p) - x_{\text{jugador}} = 0$ mediante \textbf{bisección}.
+\end{itemize}
+
+% --- Slide 7: Demo en Vivo ---
+\slide{6. Demo en Vivo del Software}
+\begin{itemize}
+    \item \textbf{Modo Laboratorio (\texttt{python main.py --lab}):}
+    \begin{itemize}
+        \item Sliders en tiempo real: ángulo, rapidez, restitución, arrastre, viento, gravedad y paso $h$.
+        \item Comparación visual directa entre \textbf{RK4} (curva sólida) y \textbf{Euler} (curva gris) con $h = 0.1$--$0.2\text{ s}$.
+    \end{itemize}
+    \item \textbf{Modo Juego (\texttt{python main.py}):}
+    \begin{itemize}
+        \item Panel numérico (\texttt{F1}), cambio de integrador (\texttt{I}) y método de raíz (\texttt{R}).
+        \item Exportación directa de trayectoria (\texttt{C} $\rightarrow$ CSV) y captura (\texttt{P} $\rightarrow$ PNG).
+    \end{itemize}
+\end{itemize}
+
+% --- Slide 8: Validación Numérica (Gráficas) ---
+\slide{7. Validación Numérica: Convergencia Medida}
+\begin{center}
+\includegraphics[width=0.32\textwidth]{../results/error_spline.png}\hfill
+\includegraphics[width=0.32\textwidth]{../results/convergencia_integradores.png}\hfill
+\includegraphics[width=0.32\textwidth]{../results/raices_iteraciones.png}
+\end{center}
+\vspace{0.2em}
+{\small
+\textbf{Resultados:} Spline orden $= 4.08$ $\cdot$ Euler $= 1.01$, Verlet $= 2.01$, RK4 $= 4.01$ $\cdot$ Newton/Secante $= 4$ iter. ($\text{tol}=10^{-12}$).
+}
+
+% --- Slide 9: QA y Pruebas ---
+\slide{8. Aseguramiento de Calidad (QA) y Pruebas}
+\begin{itemize}
+    \item \textbf{25/25 pruebas unitarias aprobadas (\texttt{pytest})} en $0.27\text{ s}$:
+    \begin{itemize}
+        \item Continuidad $C^2$, condiciones naturales y error del spline.
+        \item Conservación de energía mecánica sin arrastre y cero \textit{tunneling}.
+        \item Terreno destruible, desplazamiento por viento, daño radial e IA.
+    \end{itemize}
+    \item \textbf{Manejo de errores:} Validación estricta de $m > 0$, $g > 0$, $h > 0$, $e \in [0, 1]$, nodos crecientes y respaldo ante derivadas nulas.
+\end{itemize}
+
+% --- Slide 10: Conclusiones ---
+\slide{9. Conclusiones y Trabajo Futuro}
+\begin{itemize}
+    \item \textbf{Conclusiones:} La combinación Splines ($O(n)$) + RK4 ($O(h^4)$) + Newton seguro ($4$ iteraciones) logra simulación física en tiempo real con precisión científica sin cajas negras.
+    \item \textbf{Trabajo Futuro:} Integración adaptativa (RKF45), terrenos cavernosos con $B$-splines y viento dependiente de la altitud.
+\end{itemize}
+\vspace{0.6em}
+\begin{center}
+{\large\bfseries ¡Gracias! --- ¿Preguntas del jurado?}
+\end{center}
+
+\end{document}
