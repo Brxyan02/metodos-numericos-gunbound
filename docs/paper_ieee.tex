@@ -1,0 +1,315 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{url}
+\usepackage[top=0.75in,bottom=0.95in,left=0.625in,right=0.625in,columnsep=0.24in]{geometry}
+
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\figurename}{Fig.}
+\renewcommand{\tablename}{TABLA}
+\renewcommand{\refname}{REFERENCIAS}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-2.5ex \@plus -1ex \@minus -.2ex}%
+  {1.2ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries\centering}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.0ex \@plus -1ex \@minus -.2ex}%
+  {0.8ex \@plus .2ex}%
+  {\normalfont\normalsize\itshape}}
+\makeatother
+
+\setlength{\parskip}{0.2em}
+\setlength{\parindent}{1em}
+
+\begin{document}
+
+\twocolumn[
+\begin{@twocolumnfalse}
+\begin{center}
+{\LARGE\bfseries Motor Físico 2D para Videojuego de Artillería mediante Splines Cúbicos Naturales, Runge-Kutta de Cuarto Orden y Búsqueda de Raíces\par}
+\vspace{0.8em}
+{\large Brayan Carlos Auccacusi Conde, Rodrigo Fabricio Layme Salas\par}
+\vspace{0.3em}
+{\small\itshape Escuela Profesional de Ingeniería de Sistemas, Universidad Nacional de San Agustín de Arequipa (UNSA), Arequipa, Perú\par}
+{\small\ttfamily baucccacusic@unsa.edu.pe, rlaymes@unsa.edu.pe\par}
+\vspace{1.0em}
+\end{center}
+\end{@twocolumnfalse}
+]
+
+\begin{abstract}
+\textbf{\textit{Resumen}---La simulación física en videojuegos 2D sobre terrenos destruibles exige continuidad geométrica de la superficie, integración precisa de ecuaciones diferenciales ordinarias (EDO) no lineales y detección de colisiones sin \textit{tunneling}. Se presenta el diseño e implementación desde cero de un motor físico 2D (\textit{Gunbound Numérico}) que acopla tres métodos en Python puro: (1) splines cúbicos naturales de clase $C^2$ resueltos con el algoritmo de Thomas en $O(n)$ para modelar el terreno y sus cráteres; (2) Runge-Kutta de cuarto orden (RK4) para simular la trayectoria balística con gravedad, viento y arrastre cuadrático; y (3) Newton-Raphson seguro, Secante y Bisección para hallar el instante exacto de impacto $g(\tau)=y(\tau)-S(x(\tau))=0$ y calibrar la puntería de la CPU. Los experimentos confirman órdenes de convergencia de $4.01$ (RK4), $2.01$ (Verlet), $1.01$ (Euler) y $4.08$ (spline), logrando precisión mejor que $10^{-12}\text{ s}$ en 4 iteraciones con Newton seguro y Secante.}
+\end{abstract}
+
+\vspace{0.4em}
+\noindent\textbf{\textit{Index Terms}---} \textit{Splines cúbicos naturales, algoritmo de Thomas, Runge-Kutta de cuarto orden, búsqueda de raíces, motor físico 2D, detección continua de colisiones.}
+
+\section{Introducción}
+
+Los simuladores físicos bidimensionales constituyen la base de numerosas aplicaciones de ingeniería y entretenimiento digital, particularmente en videojuegos de artillería balística por turnos como \textit{Gunbound} o \textit{Scorched Earth}. En estos entornos, un proyectil es lanzado desde una plataforma sobre un terreno irregular que sufre deformaciones (cráteres) tras cada explosión, mientras fuerzas externas como el viento y la resistencia del aire alteran su trayectoria.
+
+Desde la perspectiva de los Métodos Numéricos, una implementación ingenua basada en poligonales lineales por tramos, integración de Euler de primer orden y verificación discreta de colisiones introduce errores severos: pendientes discontinuas que generan rebotes erráticos, deriva energética y desviación balística apreciable para pasos temporales interactivos, así como el fenómeno de \textit{tunneling} cuando el proyectil atraviesa una cresta delgada entre dos instantes discretos $t_k$ y $t_{k+1}$ \cite{chapra2015, burden2016}.
+
+Para superar estas limitaciones, se propone una arquitectura modular en Python puro donde todos los algoritmos numéricos se programan desde cero sin recurrir a librerías de caja negra como \texttt{scipy}. Las contribuciones principales de este trabajo son:
+\begin{enumerate}
+    \item Un pipeline numérico acoplado \textit{Spline Cúbico $\rightarrow$ RK4 $\rightarrow$ Raíz $\rightarrow$ Rebote} con complejidad lineal $O(n)$ en la reconstrucción del terreno destruible.
+    \item Un análisis comparativo cuantitativo de convergencia entre Euler, Velocity-Verlet y RK4 frente a una solución analítica de referencia con arrastre lineal, así como entre Bisección, Newton seguro y Secante para la detección continua de impactos.
+    \item Una aplicación interactiva dual en Pygame (modo juego competitivo contra CPU calibrada por bisección y modo laboratorio con deslizadores en tiempo real) respaldada por 25 pruebas unitarias automatizadas.
+\end{enumerate}
+
+\section{Formulación Matemática}
+
+\subsection{Dinámica del Proyectil (Sistema de EDO)}
+El movimiento bidimensional del proyectil se describe mediante el vector de estado $\mathbf{u}(t) = [x(t), y(t), v_x(t), v_y(t)]^T \in \mathbb{R}^4$. Considerando aceleración gravitacional $g$, masa $m$, coeficiente de arrastre $k \ge 0$ y viento horizontal constante $w_x$, la velocidad relativa al aire es $\mathbf{v}_{\text{rel}} = [v_x - w_x,\; v_y]^T$. Bajo el modelo físico realista de arrastre cuadrático, el sistema de EDO acopladas de primer orden es:
+\begin{equation}
+\frac{dx}{dt} = v_x, \qquad \frac{dy}{dt} = v_y
+\end{equation}
+\begin{equation}
+\frac{dv_x}{dt} = -\frac{k}{m}\,\|\mathbf{v}_{\text{rel}}\|\,(v_x - w_x)
+\end{equation}
+\begin{equation}
+\frac{dv_y}{dt} = -g - \frac{k}{m}\,\|\mathbf{v}_{\text{rel}}\|\,v_y
+\end{equation}
+donde $\|\mathbf{v}_{\text{rel}}\| = \sqrt{(v_x - w_x)^2 + v_y^2}$. Debido al acoplamiento no lineal introducido por $\|\mathbf{v}_{\text{rel}}\|$, este sistema carece de solución analítica cerrada.
+
+Para fines de verificación y cálculo de error global exacto, el motor incluye también el modelo de arrastre lineal $\mathbf{a}_{\text{lin}} = -(k/m)\mathbf{v}_{\text{rel}} - g\hat{\mathbf{y}}$, cuya solución cerrada en función de $c = k/m > 0$ está dada por:
+\begin{align}
+x(t) &= x_0 + w_x t + \frac{v_{x0} - w_x}{c}\left(1 - e^{-ct}\right) \\
+y(t) &= y_0 - \frac{g}{c}t + \frac{v_{y0} + g/c}{c}\left(1 - e^{-ct}\right)
+\end{align}
+
+\subsection{Condición de Impacto y Rebote Elástico}
+Sea $S(x)$ la función continua de altura del terreno. Un impacto ocurre en el instante $\tau^* \in [0, h]$ dentro de un paso de integración $[t_k, t_k + h]$ donde se produce un cambio de signo en la función de altura relativa:
+\begin{equation}
+g(\tau) = y(\tau) - S(x(\tau)) = 0, \qquad g(0) > 0 \;\land\; g(h) \le 0.
+\end{equation}
+La derivada temporal exacta de $g(\tau)$ respecto a $\tau$ se obtiene por regla de la cadena:
+\begin{equation}
+g'(\tau) = \frac{dy}{d\tau} - S'(x(\tau))\frac{dx}{d\tau} = v_y(\tau) - S'(x(\tau))\,v_x(\tau).
+\end{equation}
+En el punto de contacto $(x^*, y^*)$, la normal unitaria saliente del terreno depende únicamente de la pendiente $S'(x^*)$:
+\begin{equation}
+\mathbf{n} = \frac{(-S'(x^*),\; 1)}{\sqrt{1 + [S'(x^*)]^2}}.
+\end{equation}
+Si el proyectil posee coeficiente de restitución $e \in [0, 1]$, la velocidad reflejada tras el rebote viene dada por la ley de impulso rígido:
+\begin{equation}
+\mathbf{v}' = \mathbf{v} - (1 + e)(\mathbf{v} \cdot \mathbf{n})\mathbf{n}.
+\end{equation}
+
+\section{Metodología Numérica e Implementación}
+
+La arquitectura del software separa estrictamente los algoritmos numéricos puros (\texttt{src/numerics/}), las ecuaciones del modelo físico y reglas de batalla (\texttt{src/models/}) y la capa de visualización (\texttt{src/ui/}).
+
+\subsection{Reconstrucción y Deformación del Terreno (Splines Cúbicos)}
+Para representar el perfil del terreno en $[0, 120]\text{ m}$ con $n$ nodos $(x_i, y_i)$ espaciados cada $\Delta x = 4.0\text{ m}$ ($n = 31$), se construye un spline cúbico natural $S(x)$ de clase $C^2$ en \texttt{splines.py}. En cada subintervalo $[x_i, x_{i+1}]$ de ancho $h_i = x_{i+1} - x_i$, las segundas derivadas $M_i = S''(x_i)$ satisfacen $M_0 = M_{n-1} = 0$ y el sistema lineal tridiagonal:
+\begin{equation}
+\begin{aligned}
+h_{i-1}M_{i-1} + 2(h_{i-1}+h_i)M_i + h_i M_{i+1} = \\
+6\left(\frac{y_{i+1}-y_i}{h_i} - \frac{y_i-y_{i-1}}{h_{i-1}}\right)
+\end{aligned}
+\end{equation}
+para $i = 1, \dots, n-2$. Este sistema es estrictamente diagonalmente dominante y se resuelve mediante el algoritmo de Thomas en tiempo $O(n)$ sin pivoteo parcial, verificando que ningún pivote sea menor que $10^{-14}$. Para evaluar $S(x)$, $S'(x)$ o $S''(x)$ en cualquier abscisa $x$, se localiza el intervalo correspondiente mediante búsqueda binaria en $O(\log n)$.
+
+Cuando una explosión impacta en $x_c$ con radio $R_c = 5.0\text{ m}$ y profundidad $D_c = 3.4\text{ m}$, los nodos cercanos se deprimen suavemente según $\Delta y_i = -D_c \left(1 - (d_i / R_c)^2\right)$ para $d_i = |x_i - x_c| < R_c$ (acotado por $y_{\min} = 1.5\text{ m}$), recalculando el spline en $O(n)$ de manera imperceptible para el usuario.
+
+\textit{Ejemplo numérico paso a paso:} Considérese un tramo de 4 nodos con $\Delta x = 4\text{ m}$: $(0, 10)$, $(4, 14)$, $(8, 12)$ y $(12, 16)$. Con $M_0 = M_3 = 0$, la ecuación (10) genera el sistema tridiagonal $16M_1 + 4M_2 = -9$ y $4M_1 + 16M_2 = 9$. El algoritmo de Thomas calcula $c'_0 = 0.25$, $d'_0 = -0.5625$, $d'_1 = 0.75$, obteniendo $M_2 = 0.75$ y $M_1 = -0.75$. Evaluando en el punto intermedio $x = 6\text{ m} \in [4, 8]$ se obtiene exactamente $S(6) = 13.0\text{ m}$ y $S'(6) = -0.75$.
+
+\subsection{Integración Temporal de Trayectorias (RK4, Verlet y Euler)}
+En \texttt{integrators.py} se implementan tres esquemas vectoriales de paso fijo $h$ para $\mathbf{u}' = f(t, \mathbf{u})$:
+\begin{itemize}
+    \item \textbf{Euler explícito:} $\mathbf{u}_{k+1} = \mathbf{u}_k + h f(t_k, \mathbf{u}_k)$, con 1 evaluación por paso, error local $O(h^2)$ y global $O(h)$.
+    \item \textbf{Velocity-Verlet:} Esquema simpléctico de orden 2 que actualiza posición con aceleración actual y promedia aceleraciones $\mathbf{a}(t_k)$ y $\mathbf{a}(t_k+h)$ usando una velocidad predicha $\mathbf{v}_k + \mathbf{a}_k h$ cuando existe arrastre dependiente de $\mathbf{v}$.
+    \item \textbf{Runge-Kutta clásico (RK4):} Evalúa cuatro pendientes intermedias $\mathbf{k}_1, \mathbf{k}_2, \mathbf{k}_3, \mathbf{k}_4$ por paso:
+    \begin{equation}
+    \mathbf{u}_{k+1} = \mathbf{u}_k + \frac{h}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)
+    \end{equation}
+    alcanzando error local $O(h^5)$ y error global $O(h^4)$ con 4 evaluaciones de $f$ por paso \cite{butcher2016}.
+\end{itemize}
+
+\subsection{Búsqueda de Raíces para Impacto Exacto e Inteligencia Artificial}
+Al detectar $g(0) > 0$ y $g(h) \le 0$ en un paso $[t_k, t_k+h]$, el motor evalúa los estados intermedios $\mathbf{u}(t_k + \tau)$ integrando un subpaso de tamaño $\tau$ desde $\mathbf{u}(t_k)$ (con el mismo integrador activo) para garantizar coherencia de orden 4 en la trayectoria sub-paso. En \texttt{roots.py} se ofrecen tres métodos:
+\begin{enumerate}
+    \item \textbf{Bisección:} Divide $[0, h]$ a la mitad en cada iteración; convergencia lineal garantizada ($O(\log(h/\text{tol}))$).
+    \item \textbf{Newton seguro:} Emplea la derivada exacta (7) partiendo de $\tau_0 = 0.5h$ y manteniendo un intervalo acotado $(a, b)$. Si $|g'(\tau)| < 10^{-14}$ o el paso de Newton sale de $[a, b]$, conmuta automáticamente a un paso de bisección, combinando convergencia cuadrática local con robustez global \cite{press2007}.
+    \item \textbf{Secante:} Aproxima la derivada mediante diferencias finitas entre los últimos dos iterados ($\tau_0 = 0$, $\tau_1 = h$), logrando orden superlineal $\varphi \approx 1.618$ sin requerir $g'(\tau)$.
+\end{enumerate}
+
+Adicionalmente, en el modo juego (\texttt{battle.py}), el oponente controlado por computadora (CPU) resuelve el problema inverso de puntería: dado un ángulo candidato $\theta$, busca la potencia $p \in [10, 100]$ que anula el error horizontal de alcance:
+\begin{equation}
+E(p) = x_{\text{impacto}}(p; \theta, w_x) - x_{\text{objetivo}} = 0
+\end{equation}
+mediante \texttt{bisection} con tolerancia de $0.5\text{ m}$ (máximo 12 iteraciones), seleccionando el ángulo que minimiza la distancia al tanque jugador.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Resumen de algoritmos implementados y su complejidad computacional.}
+\label{tab:complejidad}
+\begin{tabular}{@{}lll@{}}
+\hline
+\textbf{Módulo} & \textbf{Algoritmo} & \textbf{Complejidad} \\ \hline
+\texttt{splines.py} & Thomas (tridiag.) & $O(n)$ temp., $O(n)$ esp. \\
+\texttt{splines.py} & Eval. $S, S', S''$ & $O(\log n)$ (búsq. bin.) \\
+\texttt{integrators.py} & Euler / Verlet / RK4 & $O(1)$ / paso (1/2/4 eval.) \\
+\texttt{roots.py} & Bisección & $O(\log((b-a)/\text{tol}))$ \\
+\texttt{roots.py} & Newton seg. / Sec. & $O(k)$ superl. / cuadr. \\ \hline
+\end{tabular}
+\end{table}
+
+\section{Experimentos y Resultados}
+
+Todos los experimentos fueron ejecutados mediante el script reproducible \texttt{experiments/analisis\_error.py} en Python 3.14, verificando la precisión numérica de cada etapa del pipeline.
+
+\subsection{Convergencia del Spline Cúbico Natural}
+Se interpoló la función analítica $f(x) = \sin(x)$ en el intervalo $[0, 2\pi]$ con mallas uniformes de $n \in \{4, 8, 16, 32, 64\}$ nodos. Para aislar el efecto de la condición de frontera natural $M_0 = M_{n-1} = 0$, el error máximo $\|S - f\|_\infty$ se midió en la zona interior $[0.2(2\pi), 0.8(2\pi)]$.
+
+Como muestra la Fig.~\ref{fig:spline} y la Tabla~\ref{tab:spline}, el error máximo decrece desde $2.002 \times 10^{-2}$ ($n=4$) hasta $2.422 \times 10^{-7}$ ($n=64$). La pendiente promedio en escala log-log resulta en un \textbf{orden de convergencia observado de $4.08$}, concordando con la cota teórica $O(\Delta x^4)$ de los splines cúbicos \cite{burden2016}.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Error máximo del spline cúbico natural sobre $\sin(x)$ en $[0, 2\pi]$.}
+\label{tab:spline}
+\begin{tabular}{@{}ccc@{}}
+\hline
+\textbf{Nodos $n$} & \textbf{Error máx. (interior)} & \textbf{Razón de reducción} \\ \hline
+$4$  & $2.002 \times 10^{-2}$ & --- \\
+$8$  & $1.066 \times 10^{-3}$ & $18.78\times$ \\
+$16$ & $6.312 \times 10^{-5}$ & $16.89\times$ \\
+$32$ & $3.889 \times 10^{-6}$ & $16.23\times$ \\
+$64$ & $2.422 \times 10^{-7}$ & $16.06\times$ \\ \hline
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{../results/error_spline.png}
+    \caption{Convergencia del error máximo del spline cúbico natural al interpolar $\sin(x)$ en $[0, 2\pi]$ (zona interior). Orden observado $= 4.08$.}
+    \label{fig:spline}
+\end{figure}
+
+\subsection{Orden de Convergencia de los Integradores}
+Para validar los integradores de EDO, se simuló un lanzamiento con $\mathbf{u}_0 = [0, 10, 25, 22]^T$, $g = 9.81\text{ m/s}^2$, $k = 0.05$, $w_x = -3.0\text{ m/s}$ hasta $T = 3.0\text{ s}$ bajo arrastre lineal, midiendo la norma euclidiana del error respecto a la solución analítica (4)--(5) para pasos $h \in \{0.2, 0.1, 0.05, 0.025, 0.0125, 0.00625\}$.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Error global en $T=3.0\text{ s}$ respecto a \texttt{linear\_drag\_exact}.}
+\label{tab:integradores}
+\begin{tabular}{@{}lccc@{}}
+\hline
+\textbf{Paso $h$} & \textbf{Euler} & \textbf{Verlet} & \textbf{RK4} \\ \hline
+$0.20000$ & $2.1060$ & $4.290 \times 10^{-2}$ & $7.758 \times 10^{-6}$ \\
+$0.10000$ & $1.0387$ & $1.048 \times 10^{-2}$ & $4.729 \times 10^{-7}$ \\
+$0.05000$ & $5.159 \times 10^{-1}$ & $2.591 \times 10^{-3}$ & $2.919 \times 10^{-8}$ \\
+$0.02500$ & $2.571 \times 10^{-1}$ & $6.442 \times 10^{-4}$ & $1.813 \times 10^{-9}$ \\
+$0.01250$ & $1.283 \times 10^{-1}$ & $1.606 \times 10^{-4}$ & $1.129 \times 10^{-10}$ \\
+$0.00625$ & $6.411 \times 10^{-2}$ & $4.009 \times 10^{-5}$ & $7.036 \times 10^{-12}$ \\ \hline
+\textbf{Orden obs.} & \textbf{1.01} & \textbf{2.01} & \textbf{4.01} \\ \hline
+\end{tabular}
+\end{table}
+
+Los resultados de la Tabla~\ref{tab:integradores} y la Fig.~\ref{fig:integradores} confirman exactamente los órdenes teóricos: **1.01** para Euler, **2.01** para Velocity-Verlet y **4.01** para RK4. Cabe destacar que con un paso interactivo grueso ($h = 0.2\text{ s}$), Euler acumula un error superior a $2.1\text{ m}$ (suficiente para fallar un impacto directo sobre un tanque), mientras que RK4 mantiene un error de apenas $7.76 \times 10^{-6}\text{ m}$. Con el paso nominal del juego ($h = 0.02\text{ s}$), RK4 opera en el régimen de $10^{-9}\text{ m}$.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{../results/convergencia_integradores.png}
+    \caption{Estudio de convergencia en escala log-log de los integradores Euler, Velocity-Verlet y RK4 frente a la solución analítica con arrastre lineal.}
+    \label{fig:integradores}
+\end{figure}
+
+\subsection{Eficiencia de los Métodos de Búsqueda de Raíces}
+Se evaluó la detección del primer impacto contra el terreno por defecto usando arrastre cuadrático ($k=0.002$), viento $w_x = -2.0\text{ m/s}$, paso $h = 0.05\text{ s}$, ángulo $48^\circ$ y rapidez inicial $30\text{ m/s}$. El instante de impacto de referencia resultó $t^* = 2.902730056194\text{ s}$. Se varió la tolerancia desde $10^{-2}$ hasta $10^{-12}$.
+
+\begin{table}[t]
+\centering
+\caption{Número de iteraciones para localizar el instante de impacto $t^*$.}
+\label{tab:raices}
+\begin{tabular}{@{}cccc@{}}
+\hline
+\textbf{Tolerancia} & \textbf{Bisección} & \textbf{Newton seguro} & \textbf{Secante} \\ \hline
+$10^{-2}$ & 1 & 1 & 1 \\
+$10^{-4}$ & 7 & 2 & 2 \\
+$10^{-6}$ & 14 & 3 & 3 \\
+$10^{-8}$ & 20 & 3 & 3 \\
+$10^{-10}$ & 27 & 3 & 4 \\
+$10^{-12}$ & 34 & 4 & 4 \\ \hline
+\end{tabular}
+\end{table}
+
+Como se observa en la Tabla~\ref{tab:raices} y la Fig.~\ref{fig:raices}, Bisección crece linealmente en función de $-\log_{10}(\text{tol})$ hasta requerir \textbf{34 iteraciones} para $\text{tol} = 10^{-12}$. En contraste, Newton seguro y Secante alcanzan dicha precisión en tan solo \textbf{4 iteraciones} (reducción de $8.5\times$ en evaluaciones), demostrando la conveniencia de usar Newton seguro en el bucle principal de colisión y reservar Bisección para problemas no diferenciables o de rango amplio como la IA de puntería.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{../results/raices_iteraciones.png}
+    \caption{Iteraciones requeridas por Bisección, Newton seguro y Secante en función de la tolerancia para detectar el impacto $g(\tau)=0$.}
+    \label{fig:raices}
+\end{figure}
+
+\subsection{Validación Funcional, Conservación de Energía y Casos de Borde}
+La suite automatizada \texttt{pytest} ejecuta 25 pruebas unitarias y de integración que verifican de manera reproducible:
+\begin{itemize}
+    \item \textbf{Continuidad $C^2$ y condiciones naturales:} En los nodos interiores del spline se verifica $|S(x_i^-)-S(x_i^+)| < 10^{-12}$, igualdad de derivadas primera y segunda, y $S''(x_0)=S''(x_{n-1})=0$.
+    \item \textbf{Conservación de energía mecánica:} En ausencia de arrastre ($k=0$) y viento, la energía $E = \frac{1}{2}m(v_x^2 + v_y^2) + mgy$ se conserva a lo largo del vuelo bajo RK4 con deriva despreciable frente a Euler explícito, el cual inyecta energía artificial en cada paso.
+    \item \textbf{Cero \textit{tunneling} y rebotes físicos:} Todos los puntos previos al impacto cumplen $y_i \ge S(x_i) - 10^{-9}$, mientras que el punto de colisión satisface $|y^* - S(x^*)| < 10^{-9}$. Tras el rebote, la componente normal de la velocidad se invierte proporcionalmente a la restitución $e$.
+    \item \textbf{Dinámica de batalla e IA:} Se comprueba la reducción local de cota tras un cráter manteniendo el spline $C^2$, el desplazamiento horizontal inducido por el viento, la atenuación radial del daño por explosión y la puntería de la CPU mediante bisección sin ruido.
+    \item \textbf{Robustez ante entradas inválidas:} El motor valida los parámetros físicos ($m > 0$, $g > 0$, $k \ge 0$, $e \in [0, 1]$, $h > 0$), exige al menos 3 nodos estrictamente crecientes en el spline, y maneja derivadas nulas o intervalos sin cambio de signo lanzando excepciones controladas (\texttt{ValueError} y \texttt{ZeroDivisionError}).
+\end{itemize}
+
+Asimismo, la interfaz gráfica dual (\texttt{main.py} para el juego y \texttt{main.py --lab} para el laboratorio) permite exportar directamente la tabla numérica $(t, x, y, v_x, v_y)$ en formato CSV y capturas en PNG hacia el directorio \texttt{exports/}, facilitando la inspección posterior de cada simulación.
+
+La Fig.~\ref{fig:evidencia}(a) documenta el turno de apuntado en la versión actual del juego, con los dos tanques, la mira y los 31 nodos visibles del spline. La Fig.~\ref{fig:evidencia}(b) muestra una segunda partida tras un impacto directo: el terreno ya tiene un cráter y el panel numérico registra el punto y el tiempo de colisión.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\columnwidth]{img/captura_juego_apuntador.png}
+    \par\smallskip
+    {\footnotesize\textbf{(a)} Turno de apuntado del juego actual: terreno procedural, dos tanques, mira y nodos del spline.}\par\medskip
+    \includegraphics[width=0.95\columnwidth]{img/captura_juego_impacto.png}
+    \par\smallskip
+    {\footnotesize\textbf{(b)} Misma versión tras un impacto directo: cráter aplicado, $x=14.20\text{ m}$, $y=17.92\text{ m}$ y $t=4.0000\text{ s}$.}\par
+    \caption{Dos estados de una partida real de \textit{Gunbound Numérico} en su versión actual: apuntado (a) e impacto con deformación del terreno (b).}
+    \label{fig:evidencia}
+\end{figure}
+
+\section{Conclusiones y Trabajo Futuro}
+
+Se diseñó e implementó satisfactoriamente un motor físico 2D completo y un videojuego interactivo (\textit{Gunbound Numérico}) sustentado en algoritmos numéricos programados desde cero. La integración acoplada de splines cúbicos naturales ($O(n)$), RK4 ($O(h^4)$) y búsqueda de raíces (Newton seguro en 4 iteraciones para $\text{tol}=10^{-12}$) resolvió eficazmente los problemas de continuidad geométrica, no linealidad aerodinámica y detección exacta de colisiones sin \textit{tunneling}.
+
+Como trabajo futuro se plantea: (1) incorporar un integrador con control adaptativo de paso como Runge-Kutta-Fehlberg (RKF45) para ajustar $h$ automáticamente cerca de gradientes altos; (2) extender el terreno destruible a polígonos cerrados o cavernas mediante curvas paramétricas $B$-spline; y (3) modelar viento variable con la altitud $w_x(y)$ y proyectiles multi-fragmento.
+
+\begin{thebibliography}{9}
+\bibitem{chapra2015}
+S. C. Chapra y R. P. Canale, \textit{Métodos numéricos para ingenieros}, 7.ª ed. México: McGraw-Hill Education, 2015.
+
+\bibitem{burden2016}
+R. L. Burden, J. D. Faires y A. M. Burden, \textit{Numerical Analysis}, 10th ed. Boston, MA: Cengage Learning, 2016.
+
+\bibitem{butcher2016}
+J. C. Butcher, \textit{Numerical Methods for Ordinary Differential Equations}, 3rd ed. Chichester, UK: John Wiley \& Sons, 2016.
+
+\bibitem{press2007}
+W. H. Press, S. A. Teukolsky, W. T. Vetterling y B. P. Flannery, \textit{Numerical Recipes: The Art of Scientific Computing}, 3rd ed. New York: Cambridge University Press, 2007.
+
+\bibitem{hairer1993}
+E. Hairer, S. P. Nørsett y G. Wanner, \textit{Solving Ordinary Differential Equations I: Nonstiff Problems}, 2nd ed. Berlin: Springer-Verlag, 1993.
+
+\bibitem{ericson2004}
+C. Ericson, \textit{Real-Time Collision Detection}. San Francisco, CA: Morgan Kaufmann, 2004.
+\end{thebibliography}
+
+\vspace{0.6em}
+\noindent\rule{\columnwidth}{0.4pt}
+\subsection*{Declaración de Uso de Inteligencia Artificial (GAIDeT)}
+{\footnotesize
+De acuerdo con las directrices de transparencia académica (\textit{Generative AI Delegation Taxonomy --- GAIDeT}), los autores declaran que se utilizó asistencia de herramientas de Inteligencia Artificial Generativa (Antigravity / Gemini) durante el desarrollo de este trabajo como apoyo en: (1) estructuración y completado de docstrings con análisis de complejidad computacional en los módulos numéricos; (2) implementación de la funcionalidad de exportación CSV/PNG en la interfaz de juego; y (3) redacción, formateo \LaTeX{} en doble columna IEEE y verificación de coherencia entre los resultados experimentales y el texto técnico. Todos los algoritmos numéricos, ecuaciones matemáticas, pruebas unitarias (\texttt{pytest}) y resultados empíricos (\texttt{analisis\_error.py}) fueron ejecutados, verificados y validados directamente por los autores en el entorno de laboratorio.
+}
+
+\end{document}
