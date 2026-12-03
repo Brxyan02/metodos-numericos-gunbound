@@ -11,6 +11,14 @@ numéricos programados **desde cero** (sin scipy ni cajas negras):
 
 Pipeline: `puntos de control -> spline -> RK4 -> raíz g(t)=y(t)-S(x(t))=0 -> rebote`.
 
+## Capturas del juego
+
+<p align="center">
+    <img src="docs/img/captura_juego_apuntado.png" alt="Turno de apuntado con los dos tanques, el terreno spline y el panel numérico" width="49%">
+    <img src="docs/img/captura_juego_impacto.png" alt="Impacto directo con trayectoria, cráter y datos numéricos de la colisión" width="49%">
+</p>
+<p align="center"><em>Izquierda: preparación del disparo y nodos del spline. Derecha: impacto, deformación del terreno y estado numérico.</em></p>
+
 ## Instalación y ejecución
 ```bash
 pip install -r requirements.txt
@@ -60,9 +68,3 @@ exports/        CSV/PNG exportados desde la GUI
 - Orden observado: Euler 1.01, Verlet 2.01, RK4 4.01.
 - Iteraciones del impacto (tol 1e-12): bisección 34, Newton 4, secante 4.
 - Spline interpolando sin(x): orden ≈ 4 en la zona interior.
-
-## Cómo usarlo para la guía
-- **Entregable 1**: usa la sección "Modelo matemático" y el pipeline como base del perfil.
-- **Entregable 2 (QA)**: `tests/` + `results/` + casos de borde (h ≤ 0, masa ≤ 0, nodos repetidos).
-- **Entregable final**: gráficas de `results/` para el paper IEEE; demo en vivo con `main.py`.
-- Recuerda incluir la **Declaración de uso de IA** (GAIDeT) al final de las referencias.
